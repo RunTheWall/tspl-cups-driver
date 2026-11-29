@@ -79,10 +79,10 @@ evidence (different FCC grantees), so it stays 🟡 until someone reports one.</
   and clipped. `5958` is the Yxwl OEM engine, so other Y4xBT rebadges should
   match the same id; a Y42BT has since reported `5958:0041` too. Xprinter units
   are built by Zhuhai Poskey, who are registered under <b>two</b> vendor ids,
-  `2d84` and `2d37`; we've seen a 420B report `2d37` and a 460B report `2d84`,
-  so check yours rather than assuming. An ORGBRO Z1Plus also reports `2d84`
-  (`2d84:91f8`). Both ids are auto-detected. The LW650XL PRO shows up as `2e3c`, which is the Artery AT32
-  microcontroller vendor id rather than a printer maker's, so it is matched on
+  `2d84` and `2d37`; we've seen a 420B report `2d37`, and a 460B and an ORGBRO
+  Z1Plus (`2d84:91f8`) report `2d84`, so check yours rather than assuming. Both
+  ids are auto-detected. The LW650XL PRO shows up as `2e3c`, which is the Artery
+  AT32 microcontroller vendor id rather than a printer maker's, so it is matched on
   the exact `2e3c:5757` pair only.</sub>
 
 **Check yours in 10 seconds** (prints nothing): `cat /sys/class/usbmisc/lp0/device/ieee1284_id` —
