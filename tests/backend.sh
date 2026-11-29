@@ -11,8 +11,15 @@
 # ============================================================================
 set -eu
 cd "$(dirname "$0")/.."
-BACKEND=$PWD/backend/tspl
+REPO=$PWD
+BACKEND=$REPO/backend/tspl
 fails=0
+
+# code() below loads everything above this marker. Without it the range runs
+# to the end of the file and each check falls into print mode, where it waits
+# on stdin, so the suite hangs instead of failing.
+grep -q '^# --- discovery mode' "$BACKEND" \
+    || { echo "backend/tspl has no '# --- discovery mode' marker" >&2; exit 1; }
 
 # The checks run from a scratch directory seeded with files named after the
 # wildcard entries: $KNOWN_IDS is split unquoted, so without the guard in
@@ -92,6 +99,36 @@ each_node() { echo "0 /dev/usb/lp0"; }
 STUB
 }
 
+# Buses F and G: devices with no USB serial. The kernel only creates the
+# sysfs serial file when the device reports one, so the real usb_attr fails
+# there (its last command is a cat of the missing file). These stubs fail the
+# same way for any attribute they don't list, which the stubs above don't do.
+# The backend itself runs without set -e and doesn't care; install.sh runs
+# find_node under set -e, where that failure once stopped the scan.
+stub_hzd_noserial() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 0fe6 ;; 0:idProduct) echo 811e ;;
+        *) return 1 ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; }
+STUB
+}
+stub_laser_noserial_first() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 03f0 ;; 0:idProduct) echo 002a ;;
+        1:idVendor) echo 0fe6 ;; 1:idProduct) echo 811e ;; 1:serial) echo HERO-01 ;;
+        *) return 1 ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; echo "1 /dev/usb/lp1"; }
+STUB
+}
+
 # The code under test: everything above the discovery-mode marker is pure
 # definitions (KNOWN_IDS and the helpers), so it is safe to source whole. The
 # stub is applied AFTER it so the fake bus overrides the real sysfs readers.
@@ -132,6 +169,20 @@ report() {  # report <label> <got> <expected>
         printf '  FAIL  %-14s -> %s (expected %s)\n' "$1" "$2" "$3"
         fails=$((fails + 1))
     fi
+}
+
+# install.sh's resolution pick, run as the script has it: its block from
+# DPI300_IDS= to the closing fi, under set -e, from the repo root so its own
+# grep and eval of backend/tspl work. The stub goes in right after the eval,
+# so the fake bus replaces the real sysfs readers it just loaded.
+dpi_check() {  # dpi_check <shell> <stub> <expected dpi>
+    "$2" > "$scratch/stub"
+    # shellcheck disable=SC2016
+    got=$({ echo 'set -e'
+            sed -n '/^DPI300_IDS=/,/^fi$/p' "$REPO/install.sh" | sed "/^eval /r $scratch/stub"
+            echo 'echo "dpi=$DPI"'
+          } | (cd "$REPO" && "$1") 2>/dev/null | sed -n 's/^dpi=//p') || got=""
+    report "dpi ${2#stub_}" "${got:-<none>}" "$3"
 }
 
 # A stale REGULAR file where a node belongs is the one input that used to be
@@ -208,6 +259,15 @@ for shell in sh dash bash ksh; do
     # nothing invented out of thin air
     check "$shell" stub_mixed 1234-5678    ""
     check "$shell" stub_mixed nosuchthing  ""
+
+    # install.sh: 300 dpi only for the 300 dpi heads, whether or not anything
+    # on the bus has a serial; 203 for the rest and for no TSPL printer at all
+    dpi_check "$shell" stub_mixed                 300
+    dpi_check "$shell" stub_qin                   300
+    dpi_check "$shell" stub_hzd_noserial          300
+    dpi_check "$shell" stub_laser_noserial_first  300
+    dpi_check "$shell" stub_poskey84              203
+    dpi_check "$shell" stub_laser                 203
 done
 
 [ "$fails" -eq 0 ] || { echo "$fails backend test(s) failed" >&2; exit 1; }

@@ -122,8 +122,8 @@ cd tspl-cups-driver && sudo ./install.sh
 ```
 Builds from source if you have a compiler; otherwise **downloads a prebuilt binary for your CPU** (no
 build tools needed). Turns on network sharing + AirPrint on the way. Plug the printer in first: the
-script sets the queue's resolution from its USB id (300 dpi for the HZD950-PRO and LW650XL PRO,
-203 dpi for everything else, and 203 dpi if it finds no printer).
+script sets the queue's resolution from its USB id (300 dpi for the printers listed at 300 in the
+table above, 203 dpi for everything else, and 203 dpi if it finds no printer).
 
 ### Create the print queue
 

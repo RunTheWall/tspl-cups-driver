@@ -97,13 +97,21 @@ fi
 # own helpers: everything above its discovery-mode marker is definitions only
 # (tests/backend.sh loads it the same way). 300 dpi for the ids listed here,
 # 203 for any other printer and when none is attached yet. Keep DPI300_IDS in
-# step with the 300 dpi rows of the README table; tests/ids.sh checks it.
+# step with the 300 dpi rows of the README table; tests/ids.sh checks it, and
+# tests/backend.sh runs this block as written.
 DPI300_IDS="0fe6:811e 2e3c:5757"
+# Without the marker the sed range runs to the end of the file, and the eval
+# would run the backend's discovery mode here: an exit 0 before any queue.
+grep -q '^# --- discovery mode' backend/tspl \
+    || { echo "!! backend/tspl has no '# --- discovery mode' marker; can't load its helpers"; exit 1; }
 eval "$(sed -n '1,/^# --- discovery mode/p' backend/tspl)"
 DPI=203
-node=$(find_node auto) || node=""
+# set +e: the backend's helpers are written for a shell without -e. Under dash
+# or bash-as-sh the -e above would carry into $(...) and stop the scan at the
+# first device that has no USB serial.
+node=$(set +e; find_node auto) || node=""
 if [ -n "$node" ]; then
-    found=$(vidpid "${node##*lp}")
+    found=$(set +e; vidpid "${node##*lp}")
     case " $DPI300_IDS " in *" $found "*) DPI=300 ;; esac
     echo ">> found TSPL printer $found at $node, using $DPI dpi"
 else
