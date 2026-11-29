@@ -124,7 +124,9 @@ git clone https://github.com/RunTheWall/tspl-cups-driver
 cd tspl-cups-driver && sudo ./install.sh
 ```
 Builds from source if you have a compiler; otherwise **downloads a prebuilt binary for your CPU** (no
-build tools needed). Turns on network sharing + AirPrint on the way.
+build tools needed). Turns on network sharing + AirPrint on the way. Plug the printer in first: the
+script sets the queue's resolution from its USB id (300 dpi for the printers listed at 300 in the
+table above, 203 dpi for everything else, and 203 dpi if it finds no printer).
 
 ### Create the print queue
 
@@ -134,7 +136,7 @@ anything — `HZD950` is just the default:
 ```bash
 sudo lpadmin -p HZD950 -E -v tspl://auto -P /usr/share/ppd/tspl/tspl-label.ppd \
      -o printer-is-shared=true -o media=na_index-4x6_4x6in
-# 203 dpi printer?  add:  -o Resolution=203dpi
+# 203 dpi printer (most of them)?  add:  -o Resolution=203dpi
 ```
 
 `tspl://auto` finds a known TSPL printer. If yours has an unlisted USB id, the backend prints the id it

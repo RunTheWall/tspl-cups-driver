@@ -90,9 +90,38 @@ if [ -z "$(ls /dev/usb/lp* 2>/dev/null)" ]; then
     echo "!! No usblp device found. Plug the printer in (and power it on), then re-run."
 fi
 
+# Resolution. The PPD defaults to 300 dpi because the HZD950-PRO bench unit is
+# 300 dpi, but most TSPL label printers have a 203 dpi head, and a 203 dpi
+# printer on a 300 dpi queue prints labels oversized and clipped, or nothing.
+# So pick it from the printer tspl://auto will use, found with the backend's
+# own helpers: everything above its discovery-mode marker is definitions only
+# (tests/backend.sh loads it the same way). 300 dpi for the ids listed here,
+# 203 for any other printer and when none is attached yet. Keep DPI300_IDS in
+# step with the 300 dpi rows of the README table; tests/ids.sh checks it, and
+# tests/backend.sh runs this block as written.
+DPI300_IDS="0fe6:811e 2e3c:5757"
+# Without the marker the sed range runs to the end of the file, and the eval
+# would run the backend's discovery mode here: an exit 0 before any queue.
+grep -q '^# --- discovery mode' backend/tspl \
+    || { echo "!! backend/tspl has no '# --- discovery mode' marker; can't load its helpers"; exit 1; }
+eval "$(sed -n '1,/^# --- discovery mode/p' backend/tspl)"
+DPI=203
+# set +e: the backend's helpers are written for a shell without -e. Under dash
+# or bash-as-sh the -e above would carry into $(...) and stop the scan at the
+# first device that has no USB serial.
+node=$(set +e; find_node auto) || node=""
+if [ -n "$node" ]; then
+    found=$(set +e; vidpid "${node##*lp}")
+    case " $DPI300_IDS " in *" $found "*) DPI=300 ;; esac
+    echo ">> found TSPL printer $found at $node, using $DPI dpi"
+else
+    echo ">> no known TSPL printer attached, assuming 203 dpi (re-run once it's plugged in)"
+fi
+
 echo ">> creating shared CUPS queue '$QUEUE'..."
 lpadmin -p "$QUEUE" -E -v "tspl://auto" -P "$PPDDIR/tspl-label.ppd" \
         -o printer-is-shared=true -o media=na_index-4x6_4x6in \
+        -o "Resolution=${DPI}dpi" \
         -D "TSPL label printer (RTW free driver)"
 cupsenable "$QUEUE" 2>/dev/null || true
 cupsaccept "$QUEUE" 2>/dev/null || true
@@ -134,7 +163,9 @@ fi
 
 cat <<EOF
 
-Done. Queue "$QUEUE" is ready and shared.
+Done. Queue "$QUEUE" is ready and shared, at $DPI dpi.
+(Labels oversized or tiny? Your printer has the other head. Switch with:
+   sudo lpadmin -p $QUEUE -o Resolution=203dpi    or    -o Resolution=300dpi)
 
 Add it from another computer (no driver install needed — the Pi renders):
   * Mac / iPhone / iPad : it now shows up in "Add Printer" as AirPrint — just pick it.
