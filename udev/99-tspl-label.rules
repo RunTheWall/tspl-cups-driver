@@ -17,9 +17,10 @@
 #   0fe6:811e  HZD950-PRO / HERO (tested)
 #   09c6:0426  Beeprt/JADENS/Munbyn-ITPP941 shared OEM engine
 #   20d1:7008  iDPRT SP410/SP420 (HPRT family)
-#   2d84:*     Zhuhai Poskey / Xprinter label printers (b806 DT-108B, b528 XP-460B)
+#   2d84:*     Zhuhai Poskey / Xprinter label printers (b806 DT-108B, b528 XP-460B,
+#              91f8 ORGBRO Z1Plus)
 #   2d37:*     Zhuhai Poskey's second vendor id (83d7 XP-420B)
-#   5958:0041  Yxwl OEM engine (FlashLabel Y43BT and other Y4xBT rebadges)
+#   5958:0041  Yxwl OEM engine (FlashLabel Y43BT, Y42BT and other Y4xBT rebadges)
 #   2e3c:5757  123inkt LW650XL PRO / "QIN LabelPrinter" (Aimo/Quyin OEM engine)
 SUBSYSTEM!="usbmisc", GOTO="tspl_end"
 KERNEL!="lp[0-9]*", GOTO="tspl_end"

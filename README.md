@@ -43,8 +43,8 @@ and ARM. We can only physically test the printers we own, so support is graded
 honestly:
 
 **✅ Confirmed working** (verified on real hardware): **HZD950-PRO / HERO** (our bench unit), plus
-community-verified **HPRT SK41**, **FlashLabel Y43BT**, **Xprinter XP-420B** and **123inkt LW650XL PRO** —
-thank you, reporters!
+community-verified **HPRT SK41**, **FlashLabel Y43BT**, **Y42BT**, **Xprinter XP-420B**, **ORGBRO Z1Plus**
+and **123inkt LW650XL PRO** — thank you, reporters!
 
 Everything else is 🟢 **TSPL-confirmed** (vendor/community docs say it speaks TSPL and our command set
 *should* drive it) or 🟡 **community-reported** — **not yet verified by us.**
@@ -63,8 +63,10 @@ Confirmed and add its USB id to auto-detect.
 | **Polono PL420** | 203 | unknown | 🟡 community |
 | **Xprinter XP-420B** | 203 | `2d37:83d7` | ✅ **Tested** |
 | **Xprinter XP-460B / 470B** | 203 | `2d84:b528` (460B) / varies | 🟢 TSPL |
+| **ORGBRO Z1Plus** | 203 | `2d84:91f8` | ✅ **Tested** |
 | **Phomemo PM-241 / D520** | 203 | (unverified) | 🟡 community |
 | **FlashLabel Y43BT** | 203 | `5958:0041` | ✅ **Tested** |
+| **Y42BT** | 203 | `5958:0041` | ✅ **Tested** |
 | **123inkt LW650XL PRO** ("QIN LabelPrinter") | 300 | `2e3c:5757` | ✅ **Tested** |
 
 <sub>Munbyn's vendor specs list the 941 / 941B as 203 dpi TSPL; the 300 dpi "941P 3.0" has no public
@@ -75,10 +77,11 @@ evidence (different FCC grantees), so it stays 🟡 until someone reports one.</
 <sub>The Y43BT is a 203 dpi head but the PPD defaults to 300 dpi, so add
   `-o Resolution=203dpi` to the `lpadmin` line below or labels print oversized
   and clipped. `5958` is the Yxwl OEM engine, so other Y4xBT rebadges should
-  match the same id. Xprinter units are built by Zhuhai Poskey, who are registered
-  under <b>two</b> vendor ids, `2d84` and `2d37`; we've seen a 420B report `2d37`
-  and a 460B report `2d84`, so check yours rather than assuming. Both ids are
-  auto-detected. The LW650XL PRO shows up as `2e3c`, which is the Artery AT32
+  match the same id; a Y42BT has since reported `5958:0041` too. Xprinter units
+  are built by Zhuhai Poskey, who are registered under <b>two</b> vendor ids,
+  `2d84` and `2d37`; we've seen a 420B report `2d37` and a 460B report `2d84`,
+  so check yours rather than assuming. An ORGBRO Z1Plus also reports `2d84`
+  (`2d84:91f8`). Both ids are auto-detected. The LW650XL PRO shows up as `2e3c`, which is the Artery AT32
   microcontroller vendor id rather than a printer maker's, so it is matched on
   the exact `2e3c:5757` pair only.</sub>
 

@@ -52,12 +52,14 @@
 #              Polono unconfirmed)
 #   0fe6:811e  HZD950-PRO / HERO (reference unit) on the shared bridge id
 #   2d84:*     Zhuhai Poskey / Xprinter label printers
-#              (b806 = Poskey DT-108B per usb.ids; b528 seen on XP-460B)
+#              (b806 = Poskey DT-108B per usb.ids; b528 seen on XP-460B;
+#              91f8 on an ORGBRO Z1Plus, confirmed working)
 #   2d37:*     Zhuhai Poskey again — usb.ids registers the SAME company under
 #              two vendor ids; 83d7 reported on an XP-420B. Wildcarded like
 #              2d84 since every Poskey product seen so far is a label printer.
 #   5958:0041  Yxwl OEM engine (FlashLabel Y43BT and other Y4xBT rebadges);
-#              confirmed TSPL via direct write to /dev/usb/lp0
+#              confirmed TSPL via direct write to /dev/usb/lp0; a Y42BT
+#              reports the same id and is confirmed working
 #   2e3c:5757  123inkt LW650XL PRO (USB strings "QIN LabelPrinter"; an
 #              Aimo/Quyin OEM unit). NB: 2e3c is Artery's AT32 MCU vendor
 #              id, not a printer maker's, and absent from usb.ids, so other
