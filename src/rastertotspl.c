@@ -196,6 +196,7 @@ int main(int argc, char *argv[])
         }
     }
     if (ppd) ppdClose(ppd);
+    cupsFreeOptions(num_options, options);
 
     /* Copies deliberately do NOT come from argv[4]: upstream (pdftopdf) owns
      * copy generation and tells us the per-page device-copy count in the
@@ -219,32 +220,45 @@ int main(int argc, char *argv[])
     if (speed_ips > 6) speed_ips = 6;
 
     /* ---- input raster ---- */
-    int fd = 0;
+    int fd = STDIN_FILENO;
     if (argc == 7) {
         fd = open(argv[6], O_RDONLY);
         if (fd < 0) { perror("rastertotspl: open"); return 1; }
     }
     cups_raster_t *ras = cupsRasterOpen(fd, CUPS_RASTER_READ);
-    if (!ras) { fputs("ERROR: cannot read CUPS raster\n", stderr); return 1; }
+    if (!ras) {
+        fputs("ERROR: cannot read CUPS raster\n", stderr);
+        if (argc == 7) close(fd);
+        return 1;
+    }
 
     cups_page_header2_t h;
     int page = 0;
+    int status = 1;
 
     while (cupsRasterReadHeader2(ras, &h)) {
         page++;
         unsigned W = h.cupsWidth, H = h.cupsHeight;
         unsigned bpl = h.cupsBytesPerLine;
-        if (W == 0 || H == 0) continue;
         /* We only understand the raster our PPD asks for: 8-bit, 1 channel,
          * W colorspace (255=white). Anything else would be misread — e.g. a
          * K-space page (0=no ink) passes the size checks but would print
          * photo-negative, near-solid black on thermal stock. Refuse loudly. */
-        if (h.cupsBitsPerPixel != 8 || h.cupsColorSpace != CUPS_CSPACE_W || bpl < W) {
+        if (h.cupsBitsPerColor != 8 || h.cupsBitsPerPixel != 8 ||
+            h.cupsColorSpace != CUPS_CSPACE_W || h.cupsColorOrder != CUPS_ORDER_CHUNKED ||
+            bpl < W) {
             fprintf(stderr, "ERROR: unexpected raster format (%ubpp, colorspace %u, "
                     "%u bytes/line for %u px) — expected 8bpp grey (W); is the "
                     "queue using our PPD?\n",
                     h.cupsBitsPerPixel, h.cupsColorSpace, bpl, W);
-            return 1;
+            goto done;
+        }
+        /* Bound row reads and page allocations before multiplying dimensions.
+         * These limits allow A4 and the legacy PPD's 45-inch custom stock. */
+        if (W == 0 || H == 0 || H > 32768 || bpl > 65536) {
+            fprintf(stderr, "ERROR: invalid raster dimensions %ux%u (%u bytes/line)\n",
+                    W, H, bpl);
+            goto done;
         }
         unsigned resx = h.HWResolution[0] ? h.HWResolution[0] : 300;
         unsigned resy = h.HWResolution[1] ? h.HWResolution[1] : 300;
@@ -266,11 +280,18 @@ int main(int argc, char *argv[])
         /* ink[] : 0 = white, 255 = black  (input is W: 255=white) */
         int *ink = malloc((size_t)W * H * sizeof(int));
         unsigned char *line = malloc(bpl);
-        if (!ink || !line) { fputs("ERROR: out of memory\n", stderr); return 1; }
+        if (!ink || !line) {
+            fputs("ERROR: out of memory\n", stderr);
+            free(ink);
+            free(line);
+            goto done;
+        }
         for (unsigned y = 0; y < H; y++) {
-            if (cupsRasterReadPixels(ras, line, bpl) < 1) {
+            if (cupsRasterReadPixels(ras, line, bpl) != bpl) {
                 fprintf(stderr, "ERROR: raster truncated at line %u of %u\n", y, H);
-                return 1;
+                free(ink);
+                free(line);
+                goto done;
             }
             for (unsigned x = 0; x < W; x++)
                 ink[(size_t)y * W + x] = 255 - line[x];   /* W -> ink */
@@ -280,7 +301,11 @@ int main(int argc, char *argv[])
         /* ---- halftone to 1bpp packed rows ---- */
         unsigned wbytes = (W + 7) / 8;
         unsigned char *bm = malloc((size_t)wbytes * H);
-        if (!bm) { fputs("ERROR: out of memory\n", stderr); return 1; }
+        if (!bm) {
+            fputs("ERROR: out of memory\n", stderr);
+            free(ink);
+            goto done;
+        }
         memset(bm, BLACK_BIT ? 0x00 : 0xFF, (size_t)wbytes * H);  /* start all-white */
 
         for (unsigned y = 0; y < H; y++) {
@@ -344,11 +369,15 @@ int main(int argc, char *argv[])
             printf("SPEED %d\r\n", speed_ips);
         printf("DIRECTION 0,0\r\nREFERENCE %d,%d\r\nCLS\r\nBITMAP 0,0,%u,%u,1,",
                href, vref, wbytes, H);
-        fwrite(bm, 1, (size_t)wbytes * H, stdout);
-        unsigned copies = h.NumCopies ? h.NumCopies : 1;
-        printf("\r\nPRINT 1,%u\r\n", copies);
-        fflush(stdout);
+        size_t bitmap_size = (size_t)wbytes * H;
+        size_t written = fwrite(bm, 1, bitmap_size, stdout);
         free(bm);
+        unsigned copies = h.NumCopies ? h.NumCopies : 1;
+        if (written != bitmap_size || ferror(stdout) ||
+            printf("\r\nPRINT 1,%u\r\n", copies) < 0 || fflush(stdout) == EOF) {
+            perror("ERROR: writing TSPL output");
+            goto done;
+        }
 
         static const char *const trkname[] =
             { "Gap", "BlackMark", "Continuous", "FixedPitch", "PrinterDefault" };
@@ -358,8 +387,13 @@ int main(int argc, char *argv[])
                 printmode, darkness, speed_ips, copies);
     }
 
+    if (page == 0)
+        fputs("ERROR: no pages found in raster\n", stderr);
+    else
+        status = 0;
+
+done:
     cupsRasterClose(ras);
-    if (fd) close(fd);
-    if (page == 0) { fputs("ERROR: no pages found in raster\n", stderr); return 1; }
-    return 0;
+    if (argc == 7) close(fd);
+    return status;
 }
