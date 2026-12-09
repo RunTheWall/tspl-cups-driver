@@ -1,0 +1,155 @@
+*PPD-Adobe: "4.3"
+*% =========================================================================
+*%  4BARCODE 4B-2081PA TSPL2 thermal printer — CUPS PPD
+*%  Part of the free RTW driver. Support us: https://constly.com
+*%  SPDX-License-Identifier: MIT
+*% =========================================================================
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "4B2081PA.PPD"
+*Manufacturer: "4BARCODE"
+*Product: "(4B-2081PA)"
+*cupsVersion: 2.4
+*% Dedicated rastertotspl profile, provisionally 1680 dots at 203 dpi.
+*cupsModelNumber: 2081
+*% False = the device does copies itself: the filter turns the raster
+*% header's NumCopies into  PRINT 1,<n>  (bitmap sent once, printed n times).
+*cupsManualCopies: False
+*cupsFilter: "application/vnd.cups-raster 0 rastertotspl"
+*ModelName: "4B-2081PA"
+*ShortNickName: "4B-2081PA TSPL2"
+*NickName: "4BARCODE 4B-2081PA - TSPL2"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "4"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+*VariablePaperSize: False
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 30 AnySetup *Resolution
+*DefaultResolution: 203dpi
+*Resolution 203dpi/203 dpi: "<</HWResolution[203 203]/cupsBitsPerColor 8/cupsColorSpace 0/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
+*CloseUI: *Resolution
+
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: A4.Fullbleed
+*PageSize A4.Fullbleed/A4 Borderless: "<</PageSize[595 842]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: A4.Fullbleed
+*PageRegion A4.Fullbleed/A4 Borderless: "<</PageSize[595 842]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: A4.Fullbleed
+*ImageableArea A4.Fullbleed/A4 Borderless: "0 0 595 842"
+
+*DefaultPaperDimension: A4.Fullbleed
+*PaperDimension A4.Fullbleed/A4 Borderless: "595 842"
+
+*OpenUI *PrintSpeed/Print Speed: PickOne
+*OrderDependency: 40 AnySetup *PrintSpeed
+*% "Printer default" sends no SPEED command at all — the printer's own
+*% stored/panel setting wins.
+*DefaultPrintSpeed: 0
+*PrintSpeed 0/Printer default: ""
+*PrintSpeed 10/1 in/sec (darkest): ""
+*PrintSpeed 20/2 in/sec: ""
+*PrintSpeed 30/3 in/sec: ""
+*PrintSpeed 40/4 in/sec: ""
+*PrintSpeed 50/5 in/sec: ""
+*PrintSpeed 60/6 in/sec: ""
+*CloseUI: *PrintSpeed
+
+*OpenUI *MediaTracking/Media tracking: PickOne
+*OrderDependency: 45 AnySetup *MediaTracking
+*% How the printer finds label boundaries: GAP (die-cut, transmissive sensor),
+*% BLINE (black-mark stock), GAP 0 (continuous roll), or send neither and use
+*% the printer's stored setting. Sending GAP to continuous/black-mark stock
+*% makes the firmware hunt for a gap that never comes and error out.
+*% FixedPitch is for die-cut stock whose gap the sensor cannot hold (short
+*% labels, 2 mm gaps): GAP 0 like Continuous, but SIZE carries the full
+*% label + GapLength pitch so the blind feed stays in register.
+*DefaultMediaTracking: Continuous
+*MediaTracking Gap/Die-cut labels (gap sensor): ""
+*MediaTracking BlackMark/Black-mark stock: ""
+*MediaTracking Continuous/Continuous roll: ""
+*MediaTracking FixedPitch/Die-cut labels, sensor off (feed label + gap): ""
+*MediaTracking PrinterDefault/Use printer setting: ""
+*CloseUI: *MediaTracking
+
+*OpenUI *GapLength/Gap or black-mark length: PickOne
+*OrderDependency: 46 AnySetup *GapLength
+*% Physical length of the gap between die-cut labels, or the height of the
+*% black mark, in tenths of a millimetre (30 = 3 mm: the TSC factory default
+*% and what every TSPL driver sends). Goes out as the first argument of
+*% GAP / BLINE; the second (sensor offset) is always 0. Many small die-cut
+*% labels are cut with a 2 mm gap, TSC's stated sensor minimum; measure yours
+*% if labels lose register. On FixedPitch queues the value is added to SIZE
+*% instead, so the printer feeds label + gap per label with the sensor off.
+*% Ignored for Continuous and Use printer setting.
+*DefaultGapLength: 30
+*GapLength 15/1.5 mm: ""
+*GapLength 20/2 mm: ""
+*GapLength 25/2.5 mm: ""
+*GapLength 30/3 mm (default): ""
+*GapLength 40/4 mm: ""
+*GapLength 50/5 mm: ""
+*CloseUI: *GapLength
+
+*OpenUI *Darkness/Darkness: PickOne
+*OrderDependency: 50 AnySetup *Darkness
+*DefaultDarkness: 8
+*Darkness 0/0 (lightest): ""
+*Darkness 1/1: ""
+*Darkness 2/2: ""
+*Darkness 3/3: ""
+*Darkness 4/4: ""
+*Darkness 5/5: ""
+*Darkness 6/6: ""
+*Darkness 7/7: ""
+*Darkness 8/8 (default): ""
+*Darkness 9/9: ""
+*Darkness 10/10: ""
+*Darkness 11/11: ""
+*Darkness 12/12: ""
+*Darkness 13/13: ""
+*Darkness 14/14: ""
+*Darkness 15/15 (darkest): ""
+*CloseUI: *Darkness
+
+*OpenUI *PrintMode/Print Mode: PickOne
+*OrderDependency: 60 AnySetup *PrintMode
+*DefaultPrintMode: 5
+*PrintMode 5/Default - sharp (text & barcodes): ""
+*PrintMode 0/None (threshold): ""
+*PrintMode 2/Diffusion: ""
+*PrintMode 3/Gathering (clustered dots): ""
+*PrintMode 4/Error Diffusion: ""
+*CloseUI: *PrintMode
+
+*OpenUI *Horizontal/Horizontal offset (dots): PickOne
+*OrderDependency: 70 AnySetup *Horizontal
+*DefaultHorizontal: 0
+*Horizontal 0/0: ""
+*Horizontal 8/8: ""
+*Horizontal 16/16: ""
+*Horizontal 24/24: ""
+*CloseUI: *Horizontal
+
+*OpenUI *Vertical/Vertical offset (dots): PickOne
+*OrderDependency: 71 AnySetup *Vertical
+*DefaultVertical: 0
+*Vertical 0/0: ""
+*Vertical 8/8: ""
+*Vertical 16/16: ""
+*Vertical 24/24: ""
+*CloseUI: *Vertical

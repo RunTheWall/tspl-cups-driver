@@ -34,7 +34,7 @@
  *     PrintMode  0 None / 2 Diffusion / 3 Gathering / 4 ErrorDiffusion / 5 Default
  *                -> halftone used to flatten 8bpp grey into 1bpp dots.
  *
- *  Input raster: cupsColorSpace 0 (W = luminance, 255=white, 0=black), 8bpp, 300dpi.
+ *  Input raster: cupsColorSpace 0 (W = luminance, 255=white, 0=black), 8bpp.
  *  CUPS filter argv: job-id user title copies options [filename]
  *  (argv[4] copies is ignored by design — device copies come from the raster
  *   header's NumCopies; see the comment at the copies computation below.)
@@ -62,6 +62,8 @@
 #define BLACK_BIT 0
 
 enum { PM_NONE = 0, PM_DIFFUSION = 2, PM_GATHERING = 3, PM_ERRORDIFF = 4, PM_DEFAULT = 5 };
+/* Keep in sync with cupsModelNumber in ppd/4B-2081PA.ppd. */
+enum { MODEL_4B_2081PA = 2081, A4_DPI = 203, A4_HEAD_DOTS = 1680 };
 
 /* 8x8 clustered-dot (halftone) screen for "Gathering" mode — thresholds 0..63.
  * Dots grow in clusters rather than scattering, matching the vendor's intent. */
@@ -131,6 +133,7 @@ int main(int argc, char *argv[])
     int num_options = cupsParseOptions(argv[5], 0, &options);
     ppd_file_t *ppd = ppdOpenFile(getenv("PPD"));
     if (ppd) { ppdMarkDefaults(ppd); cupsMarkOptions(ppd, num_options, options); }
+    int a4_profile = ppd && ppd->model_number == MODEL_4B_2081PA;
 
     int darkness  = opt_int(ppd, num_options, options, "Darkness",   8);
     int speedval  = opt_int(ppd, num_options, options, "PrintSpeed", 40);
@@ -260,6 +263,11 @@ int main(int argc, char *argv[])
                     W, H, bpl);
             goto done;
         }
+        if (a4_profile && (h.HWResolution[0] != A4_DPI || h.HWResolution[1] != A4_DPI)) {
+            fprintf(stderr, "ERROR: 4B-2081PA profile requires %d dpi on both axes (got %ux%u)\n",
+                    A4_DPI, h.HWResolution[0], h.HWResolution[1]);
+            goto done;
+        }
         unsigned resx = h.HWResolution[0] ? h.HWResolution[0] : 300;
         unsigned resy = h.HWResolution[1] ? h.HWResolution[1] : 300;
 
@@ -267,8 +275,13 @@ int main(int argc, char *argv[])
          * 203 dpi / 1248 at 300 dpi. The BITMAP byte count is taken literally
          * by the firmware parser, and rows wider than the head clip or garble
          * silently on the clones — better to crop deterministically here. */
-        unsigned maxw = (resx >= 300) ? 1248 : 812;
+        unsigned maxw = a4_profile ? A4_HEAD_DOTS : (resx >= 300) ? 1248 : 812;
         if (W > maxw) {
+            if (a4_profile) {
+                fprintf(stderr, "ERROR: 4B-2081PA page wider than profile limit "
+                        "(%u > %u dots) — refusing to clip the right edge\n", W, maxw);
+                goto done;
+            }
             /* WARNING (not INFO) so CUPS surfaces it in the job log: queues
              * created under the old PPD still allow 4.5in custom widths, and
              * a silent clip would eat the right edge of a barcode. */

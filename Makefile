@@ -20,6 +20,7 @@ test:   # smoke.sh builds the filter itself
 	sh tests/backend.sh
 	sh tests/ids.sh
 	sh tests/smoke.sh
+	python3 tests/a4.py
 
 clean:
 	rm -f src/rastertotspl tests/mkras
