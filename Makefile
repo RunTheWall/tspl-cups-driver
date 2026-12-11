@@ -20,7 +20,9 @@ test:   # smoke.sh builds the filter itself
 	sh tests/backend.sh
 	sh tests/ids.sh
 	sh tests/smoke.sh
-	python3 tests/a4.py
+	@# the AUR check() runs this target in a container that may not have python
+	@if command -v python3 >/dev/null 2>&1; then python3 tests/a4.py; \
+	 else echo "-- python3 not installed: tests/a4.py skipped"; fi
 
 clean:
 	rm -f src/rastertotspl tests/mkras

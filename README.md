@@ -53,7 +53,6 @@ Confirmed and add its USB id to auto-detect.
 
 | Printer | dpi | USB id | Status |
 |---|---|---|---|
-| **4BARCODE 4B-2081PA** (A4 profile) | 203 (assumed) | `2d84:236b` | 🟡 community; native USB backend, TSPL backend unverified |
 | **HZD950-PRO / HERO** | 300 | `0fe6:811e` | ✅ **Tested** |
 | **Munbyn ITPP941 / 941B** (941P: see note) | 203 | `09c6:0426` / generic | 🟢 TSPL |
 | **iDPRT SP410 / SP420** | 203 | `20d1:7008` | 🟢 TSPL |
@@ -65,6 +64,7 @@ Confirmed and add its USB id to auto-detect.
 | **Xprinter XP-420B** | 203 | `2d37:83d7` | ✅ **Tested** |
 | **Xprinter XP-460B / 470B** | 203 | `2d84:b528` (460B) / varies | 🟢 TSPL |
 | **ORGBRO Z1Plus** | 203 | `2d84:91f8` | ✅ **Tested** |
+| **4BARCODE 4B-2081PA** (A4 profile) | 203 (assumed) | `2d84:236b` | 🟡 community; native USB backend, TSPL backend unverified |
 | **Phomemo PM-241 / D520** | 203 | (unverified) | 🟡 community |
 | **FlashLabel Y43BT** | 203 | `5958:0041` | ✅ **Tested** |
 | **Y42BT** | 203 | `5958:0041` | ✅ **Tested** |
@@ -173,12 +173,12 @@ Packaging sources live in [`packaging/`](packaging/) and [`flake.nix`](flake.nix
 ### 4BARCODE 4B-2081PA A4 queue
 
 The installer and packages also ship `4B-2081PA.ppd`. Create the A4 queue with
-its native USB backend (replace the serial with your printer's URI):
+its native USB backend (replace the URI with your printer's own, from `lpinfo -v`):
 
 ```bash
 sudo lpadmin -p 4B-2081PA -E \
   -v 'usb://4BARCODE/4B-2081PA?serial=00000000000011' \
-  -P /usr/share/ppd/tspl/4B-2081PA.ppd -o PageSize=A4
+  -P /usr/share/ppd/tspl/4B-2081PA.ppd
 ```
 
 This profile defaults to A4, continuous media, and printer-default speed.

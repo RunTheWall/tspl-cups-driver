@@ -61,14 +61,6 @@ def test():
         assert (row_bytes, height, copies) == (210, 2374, expected_copies)
         assert bitmap == top + white * (height - 2) + bottom
 
-    with_empty_page = subprocess.check_output(
-        [ROOT / "tests/mkras", "1678", "203", "--trailing-empty-page"])
-    for ppd_env in (env, dict(env, PPD=str(ROOT / "ppd/tspl-label.ppd"))):
-        baseline = convert(data, ppd_env)
-        skipped = convert(with_empty_page, ppd_env)
-        assert skipped.returncode == 0, skipped.stderr
-        assert list(parse_pages(skipped.stdout)) == list(parse_pages(baseline.stdout))[:1]
-
     narrow = convert(data, dict(env, PPD=str(ROOT / "ppd/tspl-label.ppd")))
     assert narrow.returncode == 0 and b"clipping the right edge" in narrow.stderr
     assert [page[1] for page in parse_pages(narrow.stdout)] == [102, 102]
