@@ -64,6 +64,7 @@ Confirmed and add its USB id to auto-detect.
 | **Xprinter XP-420B** | 203 | `2d37:83d7` | ✅ **Tested** |
 | **Xprinter XP-460B / 470B** | 203 | `2d84:b528` (460B) / varies | 🟢 TSPL |
 | **ORGBRO Z1Plus** | 203 | `2d84:91f8` | ✅ **Tested** |
+| **4BARCODE 4B-2081PA** (A4 profile) | 203 (assumed) | `2d84:236b` | 🟡 community; native USB backend, TSPL backend unverified |
 | **Phomemo PM-241 / D520** | 203 | (unverified) | 🟡 community |
 | **FlashLabel Y43BT** | 203 | `5958:0041` | ✅ **Tested** |
 | **Y42BT** | 203 | `5958:0041` | ✅ **Tested** |
@@ -168,6 +169,25 @@ sudo dnf install ./tspl-cups-driver-*.x86_64.rpm       # Fedora/RHEL (or .aarch6
 ```
 Packaging sources live in [`packaging/`](packaging/) and [`flake.nix`](flake.nix).
 </details>
+
+### 4BARCODE 4B-2081PA A4 queue
+
+The installer and packages also ship `4B-2081PA.ppd`. Create the A4 queue with
+its native USB backend (replace the URI with your printer's own, from `lpinfo -v`):
+
+```bash
+sudo lpadmin -p 4B-2081PA -E \
+  -v 'usb://4BARCODE/4B-2081PA?serial=00000000000011' \
+  -P /usr/share/ppd/tspl/4B-2081PA.ppd
+```
+
+This profile defaults to A4, continuous media, and printer-default speed.
+203 dpi is assumed; the 1680-dot limit (210 bitmap bytes) is a provisional
+software ceiling, not a verified print-head specification. A4 needs 1678 dots
+at 203 dpi. Wider pages are refused rather than clipped. NixOS installs this
+PPD in the CUPS model directory; select it through CUPS there.
+The USB id already matches the backend's `2d84:*` auto-detection, but printing
+this model through `tspl://auto` has not been verified.
 
 ## Connect from a Mac / iPhone / PC — no driver
 

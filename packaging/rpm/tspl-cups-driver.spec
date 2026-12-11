@@ -36,6 +36,7 @@ make %{?_smp_mflags}
 install -Dm0755 src/rastertotspl    %{buildroot}%{cups_serverbin}/filter/rastertotspl
 install -Dm0700 backend/tspl     %{buildroot}%{cups_serverbin}/backend/tspl
 install -Dm0644 ppd/tspl-label.ppd %{buildroot}%{_datadir}/ppd/tspl/tspl-label.ppd
+install -Dm0644 ppd/4B-2081PA.ppd %{buildroot}%{_datadir}/ppd/tspl/4B-2081PA.ppd
 
 %files
 %license LICENSE
@@ -43,6 +44,7 @@ install -Dm0644 ppd/tspl-label.ppd %{buildroot}%{_datadir}/ppd/tspl/tspl-label.p
 %{cups_serverbin}/filter/rastertotspl
 %{cups_serverbin}/backend/tspl
 %{_datadir}/ppd/tspl/tspl-label.ppd
+%{_datadir}/ppd/tspl/4B-2081PA.ppd
 
 %post
 cat <<'MSG'

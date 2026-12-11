@@ -21,6 +21,7 @@
             install -Dm0755 src/rastertotspl    $out/lib/cups/filter/rastertotspl
             install -Dm0755 backend/tspl     $out/lib/cups/backend/tspl
             install -Dm0644 ppd/tspl-label.ppd $out/share/cups/model/tspl-label.ppd
+            install -Dm0644 ppd/4B-2081PA.ppd $out/share/cups/model/4B-2081PA.ppd
             runHook postInstall
           '';
           meta = with pkgs.lib; {
