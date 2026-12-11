@@ -62,8 +62,10 @@
 #define BLACK_BIT 0
 
 enum { PM_NONE = 0, PM_DIFFUSION = 2, PM_GATHERING = 3, PM_ERRORDIFF = 4, PM_DEFAULT = 5 };
-/* Keep in sync with cupsModelNumber in ppd/4B-2081PA.ppd. */
-enum { MODEL_4B_2081PA = 2081, A4_DPI = 203, A4_HEAD_DOTS = 1680 };
+/* Keep in sync with cupsModelNumber in ppd/4B-2081PA.ppd.
+ * 1680 is a provisional software ceiling (210 bitmap bytes), not a verified
+ * print-head specification. A4 at 203 dpi needs 1678 dots. */
+enum { MODEL_4B_2081PA = 2081, A4_DPI = 203, A4_MAX_DOTS = 1680 };
 
 /* 8x8 clustered-dot (halftone) screen for "Gathering" mode — thresholds 0..63.
  * Dots grow in clusters rather than scattering, matching the vendor's intent. */
@@ -243,6 +245,7 @@ int main(int argc, char *argv[])
         page++;
         unsigned W = h.cupsWidth, H = h.cupsHeight;
         unsigned bpl = h.cupsBytesPerLine;
+        if (H == 0) continue; /* Empty page: no rows to read, skip as before. */
         /* We only understand the raster our PPD asks for: 8-bit, 1 channel,
          * W colorspace (255=white). Anything else would be misread — e.g. a
          * K-space page (0=no ink) passes the size checks but would print
@@ -250,15 +253,16 @@ int main(int argc, char *argv[])
         if (h.cupsBitsPerColor != 8 || h.cupsBitsPerPixel != 8 ||
             h.cupsColorSpace != CUPS_CSPACE_W || h.cupsColorOrder != CUPS_ORDER_CHUNKED ||
             bpl < W) {
-            fprintf(stderr, "ERROR: unexpected raster format (%ubpp, colorspace %u, "
-                    "%u bytes/line for %u px) — expected 8bpp grey (W); is the "
-                    "queue using our PPD?\n",
-                    h.cupsBitsPerPixel, h.cupsColorSpace, bpl, W);
+            fprintf(stderr, "ERROR: unexpected raster format (%u bits/color, %ubpp, "
+                    "colorspace %u, color order %u, %u bytes/line for %u px) — "
+                    "expected 8bpp grey (W), chunked; is the queue using our PPD?\n",
+                    h.cupsBitsPerColor, h.cupsBitsPerPixel, h.cupsColorSpace,
+                    h.cupsColorOrder, bpl, W);
             goto done;
         }
         /* Bound row reads and page allocations before multiplying dimensions.
          * These limits allow A4 and the legacy PPD's 45-inch custom stock. */
-        if (W == 0 || H == 0 || H > 32768 || bpl > 65536) {
+        if (W == 0 || H > 32768 || bpl > 65536) {
             fprintf(stderr, "ERROR: invalid raster dimensions %ux%u (%u bytes/line)\n",
                     W, H, bpl);
             goto done;
@@ -275,7 +279,7 @@ int main(int argc, char *argv[])
          * 203 dpi / 1248 at 300 dpi. The BITMAP byte count is taken literally
          * by the firmware parser, and rows wider than the head clip or garble
          * silently on the clones — better to crop deterministically here. */
-        unsigned maxw = a4_profile ? A4_HEAD_DOTS : (resx >= 300) ? 1248 : 812;
+        unsigned maxw = a4_profile ? A4_MAX_DOTS : (resx >= 300) ? 1248 : 812;
         if (W > maxw) {
             if (a4_profile) {
                 fprintf(stderr, "ERROR: 4B-2081PA page wider than profile limit "

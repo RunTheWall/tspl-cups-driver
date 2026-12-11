@@ -28,6 +28,8 @@ def parse_pages(stream):
 
 
 def test():
+    subprocess.run(["make", "-s", "src/rastertotspl", "tests/mkras"],
+                   cwd=ROOT, check=True)
     env = dict(os.environ, PPD=str(PPD))
     argv = [ROOT / "src/rastertotspl", "1", "tester", "a4", "3", ""]
 
@@ -58,6 +60,14 @@ def test():
         assert commands == expected_commands, commands
         assert (row_bytes, height, copies) == (210, 2374, expected_copies)
         assert bitmap == top + white * (height - 2) + bottom
+
+    with_empty_page = subprocess.check_output(
+        [ROOT / "tests/mkras", "1678", "203", "--trailing-empty-page"])
+    for ppd_env in (env, dict(env, PPD=str(ROOT / "ppd/tspl-label.ppd"))):
+        baseline = convert(data, ppd_env)
+        skipped = convert(with_empty_page, ppd_env)
+        assert skipped.returncode == 0, skipped.stderr
+        assert list(parse_pages(skipped.stdout)) == list(parse_pages(baseline.stdout))[:1]
 
     narrow = convert(data, dict(env, PPD=str(ROOT / "ppd/tspl-label.ppd")))
     assert narrow.returncode == 0 and b"clipping the right edge" in narrow.stderr

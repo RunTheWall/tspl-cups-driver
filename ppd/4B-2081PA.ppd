@@ -12,7 +12,9 @@
 *Manufacturer: "4BARCODE"
 *Product: "(4B-2081PA)"
 *cupsVersion: 2.4
-*% Dedicated rastertotspl profile, provisionally 1680 dots at 203 dpi.
+*% Dedicated rastertotspl profile at an assumed 203 dpi.
+*% 1680 dots = provisional software ceiling of 210 bitmap bytes, not a
+*% verified head specification; A4 at 203 dpi needs 1678 dots.
 *cupsModelNumber: 2081
 *% False = the device does copies itself: the filter turns the raster
 *% header's NumCopies into  PRINT 1,<n>  (bitmap sent once, printed n times).
@@ -20,7 +22,7 @@
 *cupsFilter: "application/vnd.cups-raster 0 rastertotspl"
 *ModelName: "4B-2081PA"
 *ShortNickName: "4B-2081PA TSPL2"
-*NickName: "4BARCODE 4B-2081PA - TSPL2"
+*NickName: "4BARCODE 4B-2081PA A4 - TSPL2 (RTW free driver)"
 *PSVersion: "(3010.000) 0"
 *LanguageLevel: "3"
 *ColorDevice: False

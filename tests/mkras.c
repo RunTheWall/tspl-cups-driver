@@ -6,6 +6,7 @@
  *   page 1: top row black, rest white, NumCopies 1 -> packing/polarity/padding
  *   page 2: all mid-grey (128), NumCopies 4        -> halftone + device copies
  * With WIDTH DPI arguments, emit two A4-height pages with edge markers.
+ * Append --trailing-empty-page to emit the first page followed by a zero-height page.
  *
  * Part of the free RTW TSPL driver — https://constly.com
  * SPDX-License-Identifier: MIT
@@ -16,8 +17,10 @@
 
 int main(int argc, char **argv)
 {
-    if (argc != 1 && argc != 3) return 1;
-    int a4 = argc == 3;
+    if (argc != 1 && argc != 3 && argc != 4) return 1;
+    int empty_page = argc == 4 && !strcmp(argv[3], "--trailing-empty-page");
+    if (argc == 4 && !empty_page) return 1;
+    int a4 = argc >= 3;
     unsigned width = a4 ? atoi(argv[1]) : 12;
     unsigned dpi = a4 ? atoi(argv[2]) : 300;
     unsigned char row[1681];
@@ -34,6 +37,12 @@ int main(int argc, char **argv)
     h.HWResolution[0] = dpi; h.HWResolution[1] = dpi;
 
     for (int page = 0; page < 2; page++) {
+        if (page == 1 && empty_page) {
+            h.cupsHeight = 0;
+            if (!cupsRasterWriteHeader2(r, &h)) return 1;
+            cupsRasterClose(r);
+            return 0;
+        }
         h.NumCopies = page == 0 ? 1 : 4;
         if (!cupsRasterWriteHeader2(r, &h)) return 1;
         for (unsigned y = 0; y < h.cupsHeight; y++) {

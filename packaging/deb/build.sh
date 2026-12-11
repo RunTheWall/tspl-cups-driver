@@ -15,6 +15,7 @@ trap 'rm -rf "$STAGE"' EXIT
 install -Dm0755 src/rastertotspl    "$STAGE/usr/lib/cups/filter/rastertotspl"
 install -Dm0700 backend/tspl     "$STAGE/usr/lib/cups/backend/tspl"
 install -Dm0644 ppd/tspl-label.ppd "$STAGE/usr/share/ppd/tspl/tspl-label.ppd"
+install -Dm0644 ppd/4B-2081PA.ppd "$STAGE/usr/share/ppd/tspl/4B-2081PA.ppd"
 install -Dm0644 README.md          "$STAGE/usr/share/doc/tspl-cups-driver/README.md"
 install -Dm0644 LICENSE            "$STAGE/usr/share/doc/tspl-cups-driver/copyright"
 

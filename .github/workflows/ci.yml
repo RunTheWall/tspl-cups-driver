@@ -19,6 +19,8 @@ jobs:
         run: make -s && file src/rastertotspl
       - name: Smoke test (synthetic raster -> expected TSPL bytes)
         run: sh tests/smoke.sh
+      - name: A4 profile test
+        run: python3 tests/a4.py
       - name: Backend tests (device resolution, stubbed USB bus)
         run: |
           command -v ksh >/dev/null || { echo 'ksh missing, backend.sh would skip its ksh leg' >&2; exit 1; }
