@@ -5,33 +5,48 @@
  * Two pages, 12x8 px (so rows need pad bits), 8bpp grey (W: 255=white), 300 dpi:
  *   page 1: top row black, rest white, NumCopies 1 -> packing/polarity/padding
  *   page 2: all mid-grey (128), NumCopies 4        -> halftone + device copies
+ * With WIDTH DPI arguments, emit two A4-height pages with edge markers.
  *
  * Part of the free RTW TSPL driver — https://constly.com
  * SPDX-License-Identifier: MIT
  */
 #include <cups/raster.h>
+#include <stdlib.h>
 #include <string.h>
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc != 1 && argc != 3) return 1;
+    int a4 = argc == 3;
+    unsigned width = a4 ? atoi(argv[1]) : 12;
+    unsigned dpi = a4 ? atoi(argv[2]) : 300;
+    unsigned char row[1681];
+    if (width == 0 || width > sizeof row) return 1;
+
     cups_raster_t *r = cupsRasterOpen(1, CUPS_RASTER_WRITE);
     if (!r) return 1;
 
     cups_page_header2_t h;
     memset(&h, 0, sizeof h);
-    h.cupsWidth = 12; h.cupsHeight = 8; h.cupsBytesPerLine = 12;
+    h.cupsWidth = width; h.cupsHeight = a4 ? 2374 : 8; h.cupsBytesPerLine = width;
     h.cupsBitsPerColor = 8; h.cupsBitsPerPixel = 8; h.cupsNumColors = 1;
     h.cupsColorSpace = CUPS_CSPACE_W;
-    h.HWResolution[0] = 300; h.HWResolution[1] = 300;
+    h.HWResolution[0] = dpi; h.HWResolution[1] = dpi;
 
-    unsigned char row[12];
     for (int page = 0; page < 2; page++) {
         h.NumCopies = page == 0 ? 1 : 4;
         if (!cupsRasterWriteHeader2(r, &h)) return 1;
-        for (int y = 0; y < 8; y++) {
-            if (page == 0) memset(row, y == 0 ? 0 : 255, sizeof row);
-            else           memset(row, 128, sizeof row);
-            if (cupsRasterWritePixels(r, row, sizeof row) < 1) return 1;
+        for (unsigned y = 0; y < h.cupsHeight; y++) {
+            if (a4) {
+                memset(row, 255, width);
+                if (y == 0) row[page == 0 ? 0 : width - 1] = 0;
+                if (y == h.cupsHeight - 1) row[page == 0 ? width - 1 : 0] = 0;
+            } else if (page == 0) {
+                memset(row, y == 0 ? 0 : 255, width);
+            } else {
+                memset(row, 128, width);
+            }
+            if (cupsRasterWritePixels(r, row, width) != width) return 1;
         }
     }
     cupsRasterClose(r);

@@ -85,6 +85,7 @@ echo ">> installing filter + backend + PPD..."
 install -o root -g root -m 0755 "$BIN" "$SERVERBIN/filter/rastertotspl"
 install -o root -g root -m 0700 backend/tspl   "$SERVERBIN/backend/tspl"
 install -o root -g root -m 0644 -D ppd/tspl-label.ppd "$PPDDIR/tspl-label.ppd"
+install -o root -g root -m 0644 -D ppd/4B-2081PA.ppd "$PPDDIR/4B-2081PA.ppd"
 
 if [ -z "$(ls /dev/usb/lp* 2>/dev/null)" ]; then
     echo "!! No usblp device found. Plug the printer in (and power it on), then re-run."
