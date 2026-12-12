@@ -12,7 +12,7 @@
 *Manufacturer: "4BARCODE"
 *Product: "(4B-2081PA)"
 *cupsVersion: 2.4
-*% Dedicated rastertotspl profile at an assumed 203 dpi.
+*% Dedicated rastertotspl profile at 203 dpi.
 *% 1680 dots = provisional software ceiling of 210 bitmap bytes, not a
 *% verified head specification; A4 at 203 dpi needs 1678 dots.
 *cupsModelNumber: 2081
