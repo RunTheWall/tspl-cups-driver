@@ -67,7 +67,12 @@
 #              never 2e3c:*. ieee1284_id says "CMD:XPP,XL", no TSPL string
 #              (see the XP-420B note in the header); confirmed by direct
 #              write to /dev/usb/lp0
-KNOWN_IDS="09c6:0426 20d1:7008 0fe6:811e 2d84:* 2d37:* 5958:0041 2e3c:5757"
+#   0483:2025  Polono PL80E (ieee1284_id "MFG:Polono;CMD:TSPL2;MDL:4B-PL80E"),
+#              reported printing through CUPS's usb backend; tspl://auto not
+#              yet confirmed on it. NB: 0483 is STMicroelectronics' vendor id,
+#              used by STM32-based devices of every kind, and usb.ids does not
+#              list 2025 — keep it pinned to :2025, never 0483:*
+KNOWN_IDS="09c6:0426 20d1:7008 0fe6:811e 2d84:* 2d37:* 5958:0041 2e3c:5757 0483:2025"
 
 usb_attr() {   # $1 = usblp minor, $2 = sysfs attr
     sl=$(readlink -f "/sys/dev/char/180:$1" 2>/dev/null) || return
