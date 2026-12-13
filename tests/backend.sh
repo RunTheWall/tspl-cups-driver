@@ -85,14 +85,41 @@ each_node() { echo "0 /dev/usb/lp0"; }
 STUB
 }
 
-# Bus E: an LW650XL PRO on its own. The only exact-match entry that sits
-# after the wildcards in KNOWN_IDS, so a typo in the token or a dropped entry
-# turns this red instead of merging green.
+# Bus E: an LW650XL PRO on its own. An exact-match entry that sits after the
+# wildcards in KNOWN_IDS, so a typo in the token or a dropped entry turns this
+# red instead of merging green.
 stub_qin() {
     cat <<'STUB'
 usb_attr() {
     case "$1:$2" in
         0:idVendor) echo 2e3c ;; 0:idProduct) echo 5757 ;; 0:serial) echo LW650-3F ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; }
+STUB
+}
+
+# Buses H and I: a Polono PL80E on its own, and another device on the same
+# STMicroelectronics vendor id. 0483 is shared by STM32-based devices of
+# every kind, so auto has to match the exact 0483:2025 pair and never the
+# rest of the vendor. Any other pid would do for the second bus; 5740 is
+# usb.ids' STM32 virtual COM port, which in real life never gets a usblp
+# node, so treat it as a stand-in for an STM32-based receipt printer.
+stub_pl80e() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 0483 ;; 0:idProduct) echo 2025 ;; 0:serial) echo PL80E-01 ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; }
+STUB
+}
+stub_stm32() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 0483 ;; 0:idProduct) echo 5740 ;; 0:serial) echo STM32-VCP ;;
     esac
 }
 each_node() { echo "0 /dev/usb/lp0"; }
@@ -238,6 +265,10 @@ for shell in sh dash bash ksh; do
 
     # an exact-match id listed after the wildcards still resolves
     check "$shell" stub_qin auto           /dev/usb/lp0
+    check "$shell" stub_pl80e auto         /dev/usb/lp0
+
+    # ...but only that pair: another device on the PL80E's vendor id doesn't
+    check "$shell" stub_stm32 auto         ""
 
     # a USB id pins, written with a dash (the spelling CUPS accepts)
     check "$shell" stub_mixed 0fe6-811e    /dev/usb/lp0
@@ -267,6 +298,7 @@ for shell in sh dash bash ksh; do
     dpi_check "$shell" stub_hzd_noserial          300
     dpi_check "$shell" stub_laser_noserial_first  300
     dpi_check "$shell" stub_poskey84              203
+    dpi_check "$shell" stub_pl80e                 203
     dpi_check "$shell" stub_laser                 203
 done
 

@@ -22,6 +22,7 @@
 #   2d37:*     Zhuhai Poskey's second vendor id (83d7 XP-420B)
 #   5958:0041  Yxwl OEM engine (FlashLabel Y43BT, Y42BT and other Y4xBT rebadges)
 #   2e3c:5757  123inkt LW650XL PRO / "QIN LabelPrinter" (Aimo/Quyin OEM engine)
+#   0483:2025  Polono PL80E (exact pair only: 0483 is STMicroelectronics)
 SUBSYSTEM!="usbmisc", GOTO="tspl_end"
 KERNEL!="lp[0-9]*", GOTO="tspl_end"
 ATTRS{idVendor}=="0fe6", ATTRS{idProduct}=="811e", GOTO="tspl_link"
@@ -31,6 +32,7 @@ ATTRS{idVendor}=="2d84", GOTO="tspl_link"
 ATTRS{idVendor}=="2d37", GOTO="tspl_link"
 ATTRS{idVendor}=="5958", ATTRS{idProduct}=="0041", GOTO="tspl_link"
 ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5757", GOTO="tspl_link"
+ATTRS{idVendor}=="0483", ATTRS{idProduct}=="2025", GOTO="tspl_link"
 GOTO="tspl_end"
 LABEL="tspl_link"
 SYMLINK+="usb/tspl-label"
