@@ -247,11 +247,97 @@ node_checks() {  # $1 = shell
     report "pin non-char" "${got:-<none>}" "<none>"
 }
 
+# send_job(): the write itself. is_node and sleep are stubbed so a busy
+# printer, and one that goes away mid-wait, can be staged with plain files;
+# the failed open is real, though. A directory where the node should be makes
+# the shell's own redirect fail, the same path EBUSY on a usblp node takes.
+# Each run prints rc, how often it slept, how many "busy" lines it logged,
+# which ERROR it gave (if any), and what the node ended up as: "job" if it
+# holds exactly the spooled job.
+send_run() {  # send_run <shell> <stub>
+    rm -rf "$scratch/send"
+    mkdir "$scratch/send"
+    printf 'SIZE 4,6\nPRINT 1\n' > "$scratch/send/job"
+    # shellcheck disable=SC2016
+    got=$({ code
+            echo 'D=$1; n=0'
+            echo 'is_node() { [ -f "$1" ] || [ -d "$1" ]; }'
+            # each poll runs the stub's poll(); a send_job that never stops
+            # waiting fails here instead of hanging the suite
+            echo 'poll() { :; }'
+            echo 'sleep() { n=$((n + 1)); [ "$n" -le 5 ] || { echo "rc=hang"; exit 9; }; poll; }'
+            "$2"
+            echo 'send_job "$D/job" "$D/node" 2> "$D/err"; rc=$?'
+            echo 'b=$(grep -c "printer busy" "$D/err")'
+            echo 'case $(grep "^ERROR" "$D/err") in'
+            echo '    *"went away"*) e=gone ;; *"not a character"*) e=stale ;;'
+            echo '    *"no permission"*) e=perm ;; *"failed partway"*) e=partial ;;'
+            echo '    "") e=- ;; *) e=other ;;'
+            echo 'esac'
+            echo 'if [ -d "$D/node" ]; then s=dir'
+            echo 'elif [ ! -e "$D/node" ]; then s=none'
+            echo 'elif cmp -s "$D/job" "$D/node"; then s=job'
+            echo 'else s=other; fi'
+            echo 'echo "rc=$rc slept=$n busy=$b error=$e node=$s"'
+          } | "$1" -s "$scratch/send" 2>/dev/null) || got=""
+    echo "$got"
+}
+
+send_free() {
+    cat <<'STUB'
+: > "$D/node"
+STUB
+}
+send_stale() { :; }   # nothing where the node should be
+# busy for two polls, then the other job finishes. One "busy" line, not one
+# per poll.
+send_busy() {
+    cat <<'STUB'
+mkdir "$D/node"
+poll() { [ "$n" -lt 2 ] || { rmdir "$D/node"; : > "$D/node"; }; }
+STUB
+}
+# busy, then the printer drops off USB while we wait: fail, and do not leave a
+# regular file behind where the node was.
+send_gone() {
+    cat <<'STUB'
+mkdir "$D/node"
+poll() { rmdir "$D/node"; }
+STUB
+}
+# the node opened but the write failed: no retry, since part of the job may
+# already be on paper.
+send_wfail() {
+    cat <<'STUB'
+: > "$D/node"
+cat() { return 1; }
+STUB
+}
+send_noperm() {
+    cat <<'STUB'
+: > "$D/node"
+chmod 0444 "$D/node"
+STUB
+}
+
+send_checks() {  # $1 = shell
+    report "send free"    "$(send_run "$1" send_free)"   "rc=0 slept=0 busy=0 error=- node=job"
+    report "send busy"    "$(send_run "$1" send_busy)"   "rc=0 slept=2 busy=1 error=- node=job"
+    report "send gone"    "$(send_run "$1" send_gone)"   "rc=1 slept=1 busy=1 error=gone node=none"
+    report "send stale"   "$(send_run "$1" send_stale)"  "rc=1 slept=0 busy=0 error=stale node=none"
+    report "send wfail"   "$(send_run "$1" send_wfail)"  "rc=1 slept=0 busy=0 error=partial node=other"
+    # root can write to a 0444 file, so this one only means something unprivileged
+    if [ "$(id -u)" -ne 0 ]; then
+        report "send noperm" "$(send_run "$1" send_noperm)" "rc=1 slept=0 busy=0 error=perm node=other"
+    fi
+}
+
 for shell in sh dash bash ksh; do
     command -v "$shell" >/dev/null 2>&1 || { echo "-- $shell: not installed, skipped"; continue; }
     echo "-- $shell"
 
     node_checks "$shell"
+    send_checks "$shell"
 
     # auto picks the first known TSPL printer, in any case, and never the laser
     check "$shell" stub_mixed auto         /dev/usb/lp0
