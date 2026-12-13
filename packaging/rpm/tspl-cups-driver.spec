@@ -1,4 +1,4 @@
-%{!?ver: %global ver 1.3.7}
+%{!?ver: %global ver 1.3.8}
 # CUPS serverbin path differs per distro — ask cups-config (works on Fedora/RHEL/SUSE).
 %global cups_serverbin %(cups-config --serverbin 2>/dev/null || echo %{_prefix}/lib/cups)
 %global debug_package %{nil}
@@ -58,6 +58,21 @@ Free driver by Run The Wall - support us: https://constly.com
 MSG
 
 %changelog
+* Mon Dec 14 2026 Run The Wall <hello@constly.com> - 1.3.8-1
+- Two queues on one printer: a job that reached the printer while the
+  other queue's job was still going out found it busy. Where /bin/sh is
+  dash the job was held "for authentication" until released by hand;
+  where it is bash the queue stopped. The backend now waits for the
+  printer, polling every 2 seconds, as CUPS's own usb backend does.
+  Present since 1.0.0.
+- Every backend failure now exits 1 (CUPS_BACKEND_FAILED) instead of
+  passing on the shell's own status, and a write that fails partway is
+  not retried, since the printer may have printed part of the job.
+- Cancelling a job while the backend waits no longer leaves its spool
+  file behind.
+- A job sent to a CUPS class now waits on its busy member instead of
+  moving on to another printer in the class.
+
 * Sun Dec 13 2026 Run The Wall <hello@constly.com> - 1.3.7-1
 - New A4 profile for the 4BARCODE 4B-2081PA, ppd/4B-2081PA.ppd: A4 on
   continuous stock at 203 dpi, up to 1680 dots wide. Wider pages are
