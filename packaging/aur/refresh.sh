@@ -2,10 +2,13 @@
 # ============================================================================
 #  Regenerate the AUR PKGBUILD and .SRCINFO for a released version.
 #
-#    sh packaging/aur/refresh.sh <version> [outdir]
+#    sh packaging/aur/refresh.sh <version> [outdir] [tarball]
 #
 #  Downloads that version's release tarball, pins its sha256, and writes both
-#  files to <outdir> (default: alongside this script). The three things the
+#  files to <outdir> (default: alongside this script). Given a local [tarball]
+#  instead, it pins that one: the release workflow's dry run uses this to build
+#  a commit whose tag does not exist yet. Only the release tarball belongs in
+#  a PKGBUILD that is committed or published. The three things the
 #  release checklist used to ask a human to keep in lockstep -- pkgver, the
 #  checksum, and .SRCINFO -- are all derived here from the one input, so they
 #  cannot drift apart.
@@ -16,7 +19,7 @@
 # ============================================================================
 set -eu
 
-VER=${1:?usage: refresh.sh <version> [outdir]}
+VER=${1:?usage: refresh.sh <version> [outdir] [tarball]}
 VER=${VER#v}
 SRC=$(unset CDPATH; cd -- "$(dirname -- "$0")" && pwd)
 OUT=${2:-$SRC}
@@ -25,8 +28,12 @@ URL="https://github.com/RunTheWall/tspl-cups-driver/archive/refs/tags/v$VER.tar.
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-curl -fsSL "$URL" -o "$TMP/src.tar.gz" \
-    || { echo "refresh: cannot download $URL (is v$VER released?)" >&2; exit 1; }
+if [ -n "${3:-}" ]; then
+    cp -- "$3" "$TMP/src.tar.gz" || { echo "refresh: cannot read $3" >&2; exit 1; }
+else
+    curl -fsSL "$URL" -o "$TMP/src.tar.gz" \
+        || { echo "refresh: cannot download $URL (is v$VER released?)" >&2; exit 1; }
+fi
 SHA=$(sha256sum "$TMP/src.tar.gz" | cut -d' ' -f1)
 case $SHA in
     ????????????????????????????????????????????????????????????????) ;;
