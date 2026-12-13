@@ -89,8 +89,10 @@ jobs:
   # Builds the AUR package in a real Arch container: refresh.sh derives
   # pkgver/sha256/.SRCINFO from the released tarball, then makepkg builds it
   # and runs the test suite via check(). Proves the package installs cleanly
-  # before anything is published. Runs on a tag, or on demand against the
-  # version currently in the PKGBUILD.
+  # before anything is published. Runs on a tag, or on demand (the pre-tag dry
+  # run), where it builds the checked-out commit as the PKGBUILD's version: on
+  # a bump commit that version's tag does not exist yet, so there is no
+  # release tarball to download.
   aur:
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -98,16 +100,25 @@ jobs:
       - uses: actions/checkout@v7
       - name: makepkg in archlinux:base-devel
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then VER="${GITHUB_REF_NAME#v}"
-          else VER=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD); fi
-          echo "building AUR package for v$VER"
-          docker run --rm -v "$PWD":/src:ro -e VER="$VER" archlinux:base-devel bash -eux -c '
+          if [ "$GITHUB_REF_TYPE" = tag ]; then VER="${GITHUB_REF_NAME#v}"; LOCAL=
+          else
+            VER=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)
+            # named and laid out like GitHub's tag tarball, which makepkg then
+            # finds in place of downloading one
+            LOCAL="tspl-cups-driver-$VER.tar.gz"
+            git archive --format=tar.gz --prefix="tspl-cups-driver-$VER/" \
+                -o "$RUNNER_TEMP/$LOCAL" HEAD
+          fi
+          echo "building AUR package for v$VER${LOCAL:+ from $(git rev-parse --short HEAD)}"
+          docker run --rm -v "$PWD":/src:ro -v "$RUNNER_TEMP":/tarball:ro \
+              -e VER="$VER" -e LOCAL="$LOCAL" archlinux:base-devel bash -eux -c '
             pacman -Syu --noconfirm --needed cups curl >/dev/null
             useradd -m builder
             install -d -o builder /work
             cp -r /src/packaging/aur/. /work/
+            if [ -n "$LOCAL" ]; then cp "/tarball/$LOCAL" /work/; fi
             chown -R builder /work
-            su builder -c "cd /work && sh ./refresh.sh $VER . && makepkg -f --noconfirm --nosign"
+            su builder -c "cd /work && sh ./refresh.sh $VER . ${LOCAL:+./$LOCAL} && makepkg -f --noconfirm --nosign"
             ls -l /work/*.pkg.tar.*
             pacman -Qip /work/*.pkg.tar.* | head -20
             pacman -Qlp /work/*.pkg.tar.*
@@ -115,6 +126,14 @@ jobs:
           '
       - name: .SRCINFO in the repo matches what refresh.sh generates
         run: |
+          # A bump commit legitimately differs: main pins the checksum only
+          # after the release, so only compare when the repo already has it.
+          # Checked before refresh.sh runs, since on a bump commit the tag it
+          # would download may not exist yet.
+          if grep -q "^sha256sums=('SKIP')" packaging/aur/PKGBUILD; then
+            echo "repo PKGBUILD still on SKIP, nothing to compare"
+            exit 0
+          fi
           if [ "$GITHUB_REF_TYPE" = tag ]; then VER="${GITHUB_REF_NAME#v}"
           else VER=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD); fi
           docker run --rm -v "$PWD":/src -e VER="$VER" archlinux:base-devel bash -eux -c '
@@ -122,15 +141,9 @@ jobs:
             useradd -m builder
             install -d -o builder /work && cp -r /src/packaging/aur/. /work/ && chown -R builder /work
             su builder -c "cd /work && sh ./refresh.sh $VER ."
-            # A tag build legitimately differs: main pins the checksum only
-            # after the release, so only compare when the repo already has it.
-            if grep -q "^sha256sums=(.SKIP.)" /src/packaging/aur/PKGBUILD; then
-              echo "repo PKGBUILD still on SKIP, nothing to compare"
-            else
-              diff -u /src/packaging/aur/PKGBUILD /work/PKGBUILD
-              diff -u /src/packaging/aur/.SRCINFO /work/.SRCINFO
-              echo "repo copy is in sync"
-            fi
+            diff -u /src/packaging/aur/PKGBUILD /work/PKGBUILD
+            diff -u /src/packaging/aur/.SRCINFO /work/.SRCINFO
+            echo "repo copy is in sync"
           '
 
   release:
