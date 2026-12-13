@@ -151,10 +151,12 @@ stale_nodes() {  # -> paths that look like nodes but are not character devices
 # sh cannot see errno, so a failed open is told apart from a failed write by
 # where it stopped. The brace group runs in this shell, and only once its
 # redirect has succeeded, so $opened is set exactly when the node opened. A
-# node that is still there, writable, and will not open is busy: wait for it,
-# as CUPS's own usb backend waits for a printer that is in use. A write that
-# fails partway is not retried, since the printer may already have printed
-# part of the job.
+# node that is still there and writable but will not open is treated as busy,
+# and waited for, as CUPS's own usb backend waits for a printer that is in
+# use. Without errno that covers every open failure, so the message only
+# guesses at busy; the shell's own error line gives the real reason, and CUPS
+# logs it at debug level. A write that fails partway is not retried, since
+# the printer may already have printed part of the job.
 send_job() {
     busy=
     while :; do
@@ -177,13 +179,15 @@ send_job() {
         opened=
         { opened=1; cat "$1"; } > "$2"
         rc=$?
+        # rc first: in a shell that ran the group in a subshell, $opened would
+        # be lost, and a job that went out would be taken for busy and resent.
+        [ "$rc" -eq 0 ] && return 0
         if [ -n "$opened" ]; then
-            [ "$rc" -eq 0 ] && return 0
             echo "ERROR: writing the job to $2 failed partway; the printer may have" 1>&2
             echo "ERROR: printed part of it." 1>&2
             return 1
         fi
-        [ -n "$busy" ] || echo "INFO: printer busy (another queue on it printing?) - waiting" 1>&2
+        [ -n "$busy" ] || echo "INFO: can't open $2 (printer busy?) - waiting" 1>&2
         busy=1
         sleep 2
     done
@@ -261,6 +265,11 @@ echo "INFO: using TSPL printer at $DEV (usb $(vidpid "${DEV##*lp}"))" 1>&2
 # label 1. The same bytes written back-to-back print completely.
 TMP=$(mktemp "${TMPDIR:-/tmp}/tspl-job.XXXXXX") || exit 1
 trap 'rm -f "$TMP"' EXIT
+# cupsd cancels a job with SIGTERM, and dash runs no EXIT trap when a signal
+# kills it, so a job cancelled while send_job waits would leave its spool file
+# behind. Clean up, then die by the same signal: cupsd reads that as the
+# cancel it was, where an exit status would be a backend failure.
+trap 'rm -f "$TMP"; trap - TERM; kill -TERM $$' TERM
 if [ -n "$6" ]; then cat "$6" > "$TMP"; else cat > "$TMP"; fi
 # send_job is also the last line of defence: it never writes a job anywhere but
 # a character device. Without that a stale regular file silently absorbs the

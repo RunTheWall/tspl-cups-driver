@@ -251,7 +251,7 @@ node_checks() {  # $1 = shell
 # printer, and one that goes away mid-wait, can be staged with plain files;
 # the failed open is real, though. A directory where the node should be makes
 # the shell's own redirect fail, the same path EBUSY on a usblp node takes.
-# Each run prints rc, how often it slept, how many "busy" lines it logged,
+# Each run prints rc, how often it slept, how many "can't open" lines it logged,
 # which ERROR it gave (if any), and what the node ended up as: "job" if it
 # holds exactly the spooled job.
 send_run() {  # send_run <shell> <stub>
@@ -260,15 +260,16 @@ send_run() {  # send_run <shell> <stub>
     printf 'SIZE 4,6\nPRINT 1\n' > "$scratch/send/job"
     # shellcheck disable=SC2016
     got=$({ code
-            echo 'D=$1; n=0'
-            echo 'is_node() { [ -f "$1" ] || [ -d "$1" ]; }'
-            # each poll runs the stub's poll(); a send_job that never stops
-            # waiting fails here instead of hanging the suite
+            echo 'D=$1; n=0; c=0'
+            # each poll runs the stub's poll(). A send_job that never stops
+            # waiting fails on the sleep count instead of hanging the suite,
+            # and one that spins without sleeping fails on the is_node count.
+            echo 'is_node() { c=$((c + 1)); [ "$c" -le 20 ] || { echo "rc=spin"; exit 9; }; [ -f "$1" ] || [ -d "$1" ]; }'
             echo 'poll() { :; }'
             echo 'sleep() { n=$((n + 1)); [ "$n" -le 5 ] || { echo "rc=hang"; exit 9; }; poll; }'
             "$2"
             echo 'send_job "$D/job" "$D/node" 2> "$D/err"; rc=$?'
-            echo 'b=$(grep -c "printer busy" "$D/err")'
+            echo 'b=$(grep -c "^INFO: can.t open" "$D/err")'
             echo 'case $(grep "^ERROR" "$D/err") in'
             echo '    *"went away"*) e=gone ;; *"not a character"*) e=stale ;;'
             echo '    *"no permission"*) e=perm ;; *"failed partway"*) e=partial ;;'
@@ -320,6 +321,23 @@ chmod 0444 "$D/node"
 STUB
 }
 
+# The print-mode tail, run for real: send_job's verdict has to reach CUPS as
+# exit 0 or 1, never a shell's own status (2 holds the job). /dev/null takes
+# any write; on Linux /dev/full opens and then fails every write. Neither run
+# may leave its spool file behind.
+tail_run() {  # tail_run <shell> <node> -> "rc=N" plus "partway" if it said so
+    printf 'SIZE 4,6\nPRINT 1\n' > "$scratch/tail.job"
+    rm -rf "$scratch/tailtmp"
+    mkdir "$scratch/tailtmp"
+    rc=0
+    err=$(cd / && DEVICE_URI="tspl://$2" TMPDIR="$scratch/tailtmp" \
+            "$1" "$BACKEND" 1 user title 1 '' "$scratch/tail.job" 2>&1 >/dev/null) || rc=$?
+    out="rc=$rc"
+    case $err in *"failed partway"*) out="$out partway" ;; esac
+    [ -z "$(ls "$scratch/tailtmp")" ] || out="$out leftover"
+    echo "$out"
+}
+
 send_checks() {  # $1 = shell
     report "send free"    "$(send_run "$1" send_free)"   "rc=0 slept=0 busy=0 error=- node=job"
     report "send busy"    "$(send_run "$1" send_busy)"   "rc=0 slept=2 busy=1 error=- node=job"
@@ -329,6 +347,10 @@ send_checks() {  # $1 = shell
     # root can write to a 0444 file, so this one only means something unprivileged
     if [ "$(id -u)" -ne 0 ]; then
         report "send noperm" "$(send_run "$1" send_noperm)" "rc=1 slept=0 busy=0 error=perm node=other"
+    fi
+    report "print null"   "$(tail_run "$1" /dev/null)"   "rc=0"
+    if [ -c /dev/full ]; then
+        report "print full" "$(tail_run "$1" /dev/full)" "rc=1 partway"
     fi
 }
 
