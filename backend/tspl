@@ -138,6 +138,57 @@ stale_nodes() {  # -> paths that look like nodes but are not character devices
     done
 }
 
+# Write the spooled job $1 to node $2, waiting while the printer is busy.
+# Returns 0 once the job is sent, 1 (after saying why) if it was not.
+#
+# usblp lets one process at a time open a printer. With two queues on one
+# printer (a label queue and a photo queue, say), a job that arrives while the
+# other queue's job is going out finds the node busy. This used to be a bare
+# 'cat > node || exit $?', and dash reports a failed redirect as status 2,
+# which CUPS reads as CUPS_BACKEND_AUTH_REQUIRED: the job sat "held for
+# authentication" until someone released it by hand.
+#
+# sh cannot see errno, so a failed open is told apart from a failed write by
+# where it stopped. The brace group runs in this shell, and only once its
+# redirect has succeeded, so $opened is set exactly when the node opened. A
+# node that is still there, writable, and will not open is busy: wait for it,
+# as CUPS's own usb backend waits for a printer that is in use. A write that
+# fails partway is not retried, since the printer may already have printed
+# part of the job.
+send_job() {
+    busy=
+    while :; do
+        # Checked before every attempt: if the node has gone, ">" would create
+        # a regular file in its place (see is_node).
+        if ! is_node "$2"; then
+            if [ -n "$busy" ]; then
+                echo "ERROR: $2 went away while waiting for it - the printer dropped" 1>&2
+                echo "ERROR: off USB. This job was NOT printed." 1>&2
+            else
+                echo "ERROR: $2 is not a character device - refusing to write." 1>&2
+                echo "ERROR: remove the stale file and replug the printer, or pin the node." 1>&2
+            fi
+            return 1
+        fi
+        if [ ! -w "$2" ]; then
+            echo "ERROR: no permission to write to $2. This job was NOT printed." 1>&2
+            return 1
+        fi
+        opened=
+        { opened=1; cat "$1"; } > "$2"
+        rc=$?
+        if [ -n "$opened" ]; then
+            [ "$rc" -eq 0 ] && return 0
+            echo "ERROR: writing the job to $2 failed partway; the printer may have" 1>&2
+            echo "ERROR: printed part of it." 1>&2
+            return 1
+        fi
+        [ -n "$busy" ] || echo "INFO: printer busy (another queue on it printing?) - waiting" 1>&2
+        busy=1
+        sleep 2
+    done
+}
+
 # Resolve target node. $1 = auto | serial | vid-pid | /dev/... . Echoes a node.
 # Safe by default: "auto" only matches a KNOWN TSPL usb id, so it will not grab
 # an unrelated printer such as a laser. Pin unknown units by vid-pid or node.
@@ -211,15 +262,12 @@ echo "INFO: using TSPL printer at $DEV (usb $(vidpid "${DEV##*lp}"))" 1>&2
 TMP=$(mktemp "${TMPDIR:-/tmp}/tspl-job.XXXXXX") || exit 1
 trap 'rm -f "$TMP"' EXIT
 if [ -n "$6" ]; then cat "$6" > "$TMP"; else cat > "$TMP"; fi
-# Last line of defence: never write a job anywhere but a character device.
-# Without this a stale regular file silently absorbs the job and reports success.
-if ! is_node "$DEV"; then
-    echo "ERROR: $DEV is not a character device - refusing to write." 1>&2
-    echo "ERROR: remove the stale file and replug the printer, or pin the node." 1>&2
-    exit 1
-fi
-cat "$TMP" > "$DEV" || exit $?
-# The guard above and this redirect are two separate syscalls, and POSIX sh
+# send_job is also the last line of defence: it never writes a job anywhere but
+# a character device. Without that a stale regular file silently absorbs the
+# job and reports success. Exit 1 whatever went wrong: CUPS reads a backend's
+# exit status as a CUPS_BACKEND_* code, so passing on a shell's 2 holds the job.
+send_job "$TMP" "$DEV" || exit 1
+# send_job's guard and its redirect are two separate syscalls, and POSIX sh
 # cannot open a file without O_CREAT. If the printer disappears in between, ">"
 # creates a regular file, cat succeeds, and we would again report a print that
 # never happened. Unpreventable, but detectable: re-check, and clear the file we
