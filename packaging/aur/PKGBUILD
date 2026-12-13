@@ -17,7 +17,7 @@ conflicts=('hzd950-cups-driver')
 replaces=('hzd950-cups-driver')
 provides=('hzd950-cups-driver')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('c35bfab1e52044643694ef9bdbca644bd554a8fd4e5efcbdc09f39c266b48856')
 
 build() {
   cd "$pkgname-$pkgver"
