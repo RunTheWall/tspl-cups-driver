@@ -13,10 +13,18 @@ jobs:
         include:
           - { arch: amd64, platform: linux/amd64 }
           - { arch: arm64, platform: linux/arm64 }
-          - { arch: armhf, platform: linux/arm/v7 }
+          - { arch: armhf, platform: linux/arm/v6 }
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
+      # Raspberry Pi OS's armhf covers ARMv6 (Pi 1, Zero, Zero W), Debian's
+      # does not: a filter built on Debian crashes there (#19).
+      - name: Raspbian build image (armhf)
+        if: matrix.arch == 'armhf'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debootstrap
+          sudo PLATFORM=${{ matrix.platform }} sh packaging/deb/raspbian-image.sh tspl-raspbian:bullseye
       - name: Build filter + .deb (${{ matrix.arch }})
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then VER="${GITHUB_REF_NAME#v}"; else VER=0.0.0-dev; fi
@@ -35,17 +43,41 @@ jobs:
           # state. Check-Valid-Until off because a snapshot Release file is
           # deliberately stale.
           SNAP=20260901T000000Z
+          # armhf builds on Raspbian bullseye instead, from its own archive
+          # (it has no snapshots). QEMU_CPU makes qemu emulate the Pi Zero's
+          # ARM1176, so ARMv7 code dies in the smoke test below as it would
+          # on a real one.
+          IMAGE=debian:bullseye-slim; CPU=
+          if [ "${{ matrix.arch }}" = armhf ]; then
+            IMAGE=tspl-raspbian:bullseye; CPU=arm1176; SNAP=
+          fi
           docker run --rm --platform=${{ matrix.platform }} -v "$PWD":/src -w /src \
-            -e VER="$VER" -e ARCH="${{ matrix.arch }}" -e SNAP="$SNAP" debian:bullseye-slim sh -eux -c '
-              rm -f /etc/apt/sources.list.d/*
-              {
-                echo "deb http://snapshot.debian.org/archive/debian/${SNAP} bullseye main"
-                echo "deb http://snapshot.debian.org/archive/debian-security/${SNAP} bullseye-security main"
-              } > /etc/apt/sources.list
+            -e VER="$VER" -e ARCH="${{ matrix.arch }}" -e SNAP="$SNAP" \
+            ${CPU:+-e QEMU_CPU="$CPU"} "$IMAGE" sh -eux -c '
+              if [ -n "$SNAP" ]; then
+                rm -f /etc/apt/sources.list.d/*
+                {
+                  echo "deb http://snapshot.debian.org/archive/debian/${SNAP} bullseye main"
+                  echo "deb http://snapshot.debian.org/archive/debian-security/${SNAP} bullseye-security main"
+                } > /etc/apt/sources.list
+              fi
               apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=3 update
               apt-get install -y --no-install-recommends build-essential libcups2-dev dpkg-dev file
               make -s
               file src/rastertotspl
+              if [ "$ARCH" = armhf ]; then
+                readelf -A src/rastertotspl | grep -E "Tag_CPU_arch: v6(KZ)?$"
+                # Check that QEMU_CPU took effect: ARMv7 code has to die with
+                # SIGILL (132) here, or the smoke test would prove nothing.
+                echo "int main(void) { __asm__(\"movw r0, #1\" : : : \"r0\"); return 0; }" |
+                  gcc -x c -marm -march=armv7-a -o /tmp/v7 -
+                rc=0; /tmp/v7 || rc=$?
+                if [ "$rc" != 132 ]; then
+                  echo "ARMv7 code gave $rc, not SIGILL: not running as an ARM1176" >&2
+                  exit 1
+                fi
+                sh tests/smoke.sh
+              fi
               mkdir -p dist
               cp src/rastertotspl dist/rastertotspl-${ARCH}
               sh packaging/deb/build.sh ${ARCH} ${VER} dist
