@@ -99,6 +99,41 @@ each_node() { echo "0 /dev/usb/lp0"; }
 STUB
 }
 
+# Buses J, K and L: a 300 dpi Munbyn ITPP941BP, a 203 dpi Quin PM-2411-BT, and
+# another device on the Quin's vendor id. 2e3c belongs to Artery, whose AT32
+# microcontrollers go into all sorts of devices, so auto must not match a pid
+# that isn't listed.
+stub_itpp941bp() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 09c6 ;; 0:idProduct) echo 0248 ;; 0:serial) echo ITPP-01 ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; }
+STUB
+}
+stub_pm2411() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 2e3c ;; 0:idProduct) echo 5760 ;; 0:serial) echo PM2411-01 ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; }
+STUB
+}
+stub_at32() {
+    cat <<'STUB'
+usb_attr() {
+    case "$1:$2" in
+        0:idVendor) echo 2e3c ;; 0:idProduct) echo ffff ;; 0:serial) echo AT32-01 ;;
+    esac
+}
+each_node() { echo "0 /dev/usb/lp0"; }
+STUB
+}
+
 # Buses H and I: a Polono PL80E on its own, and another device on the same
 # STMicroelectronics vendor id. 0483 is shared by STM32-based devices of
 # every kind, so auto has to match the exact 0483:2025 pair and never the
@@ -374,9 +409,12 @@ for shell in sh dash bash ksh; do
     # an exact-match id listed after the wildcards still resolves
     check "$shell" stub_qin auto           /dev/usb/lp0
     check "$shell" stub_pl80e auto         /dev/usb/lp0
+    check "$shell" stub_itpp941bp auto     /dev/usb/lp0
+    check "$shell" stub_pm2411 auto        /dev/usb/lp0
 
     # ...but only that pair: another device on the PL80E's vendor id doesn't
     check "$shell" stub_stm32 auto         ""
+    check "$shell" stub_at32 auto          ""
 
     # a USB id pins, written with a dash (the spelling CUPS accepts)
     check "$shell" stub_mixed 0fe6-811e    /dev/usb/lp0
@@ -403,10 +441,12 @@ for shell in sh dash bash ksh; do
     # on the bus has a serial; 203 for the rest and for no TSPL printer at all
     dpi_check "$shell" stub_mixed                 300
     dpi_check "$shell" stub_qin                   300
+    dpi_check "$shell" stub_itpp941bp             300
     dpi_check "$shell" stub_hzd_noserial          300
     dpi_check "$shell" stub_laser_noserial_first  300
     dpi_check "$shell" stub_poskey84              203
     dpi_check "$shell" stub_pl80e                 203
+    dpi_check "$shell" stub_pm2411                203
     dpi_check "$shell" stub_laser                 203
 done
 

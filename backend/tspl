@@ -48,6 +48,9 @@
 # serial/node if you have both kinds.
 #   09c6:0426  Beeprt/JADENS/Munbyn-ITPP941/Rollo OEM engine
 #              (linux-hardware.org reports it as "Beeprt LabelPrinter")
+#   09c6:0248  Munbyn ITPP941BP, 300 dpi (ieee1284_id "MFG:Munbyn ;
+#              CMD:XPP,XL;MDL:ITPP941P"), reported printing; tspl://auto not
+#              yet confirmed on it
 #   20d1:7008  iDPRT SP410/SP420, HPRT SK41 (confirmed; same Hanin parent;
 #              Polono unconfirmed)
 #   0fe6:811e  HZD950-PRO / HERO (reference unit) on the shared bridge id
@@ -67,12 +70,16 @@
 #              never 2e3c:*. ieee1284_id says "CMD:XPP,XL", no TSPL string
 #              (see the XP-420B note in the header); confirmed by direct
 #              write to /dev/usb/lp0
+#   2e3c:5760  Quin PM-2411-BT, sold as TATTMUSE (ieee1284_id "MFG: ;
+#              CMD:XPP,XL;MDL:PM2411BT"), reported printing; tspl://auto not
+#              yet confirmed on it. Same shared AT32 vendor id as above, so
+#              pinned to the exact pair too
 #   0483:2025  Polono PL80E (ieee1284_id "MFG:Polono;CMD:TSPL2;MDL:4B-PL80E"),
 #              reported printing through CUPS's usb backend; tspl://auto not
 #              yet confirmed on it. NB: 0483 is STMicroelectronics' vendor id,
 #              used by STM32-based devices of every kind, and usb.ids does not
 #              list 2025 — keep it pinned to :2025, never 0483:*
-KNOWN_IDS="09c6:0426 20d1:7008 0fe6:811e 2d84:* 2d37:* 5958:0041 2e3c:5757 0483:2025"
+KNOWN_IDS="09c6:0426 09c6:0248 20d1:7008 0fe6:811e 2d84:* 2d37:* 5958:0041 2e3c:5757 2e3c:5760 0483:2025"
 
 usb_attr() {   # $1 = usblp minor, $2 = sysfs attr
     sl=$(readlink -f "/sys/dev/char/180:$1" 2>/dev/null) || return
