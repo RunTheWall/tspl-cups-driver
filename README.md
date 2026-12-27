@@ -55,6 +55,7 @@ Confirmed and add its USB id to auto-detect.
 |---|---|---|---|
 | **HZD950-PRO / HERO** | 300 | `0fe6:811e` | ✅ **Tested** |
 | **Munbyn ITPP941 / 941B** (941P: see note) | 203 | `09c6:0426` / generic | 🟢 TSPL |
+| **Munbyn ITPP941BP** | 300 | `09c6:0248` | 🟡 community; reported working, `tspl://auto` unverified |
 | **iDPRT SP410 / SP420** | 203 | `20d1:7008` | 🟢 TSPL |
 | **HPRT SK41** | 203 | `20d1:7008` | ✅ **Tested** |
 | **HPRT N41 / SL42** | 203 | `20d1` family (inferred) | 🟢 TSPL |
@@ -66,7 +67,9 @@ Confirmed and add its USB id to auto-detect.
 | **Xprinter XP-460B / 470B** | 203 | `2d84:b528` (460B) / varies | 🟢 TSPL |
 | **ORGBRO Z1Plus** | 203 | `2d84:91f8` | ✅ **Tested** |
 | **4BARCODE 4B-2081PA** (A4 profile) | 203 | `2d84:236b` | 🟡 community; native USB backend, TSPL backend unverified |
+| **SVANTTO 4B-2063C** (4BARCODE) | 203 | not reported | 🟡 community; reported working, `tspl://auto` unverified |
 | **Phomemo PM-241 / D520** | 203 | (unverified) | 🟡 community |
+| **TATTMUSE / Quin PM-2411-BT** | 203 | `2e3c:5760` | 🟡 community; reported working, `tspl://auto` unverified |
 | **FlashLabel Y43BT** | 203 | `5958:0041` | ✅ **Tested** |
 | **Y42BT** | 203 | `5958:0041` | ✅ **Tested** |
 | **123inkt LW650XL PRO** ("QIN LabelPrinter") | 300 | `2e3c:5757` | ✅ **Tested** |
@@ -86,7 +89,8 @@ reports `0483:2025`, not the `20d1` id of the HPRT SK41. The PL420 stays 🟡 un
   Z1Plus (`2d84:91f8`) report `2d84`, so check yours rather than assuming. Both
   ids are auto-detected. The LW650XL PRO shows up as `2e3c`, which is the Artery
   AT32 microcontroller vendor id rather than a printer maker's, so it is matched on
-  the exact `2e3c:5757` pair only. The Polono PL80E reports `0483`, the
+  the exact `2e3c:5757` pair only. The PM-2411-BT (`2e3c:5760`) shares that
+  vendor id and is matched the same way. The Polono PL80E reports `0483`, the
   STMicroelectronics vendor id that many unrelated STM32-based devices share, so
   it too is matched on the exact `0483:2025` pair only.</sub>
 
