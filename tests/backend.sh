@@ -412,7 +412,8 @@ for shell in sh dash bash ksh; do
     check "$shell" stub_itpp941bp auto     /dev/usb/lp0
     check "$shell" stub_pm2411 auto        /dev/usb/lp0
 
-    # ...but only that pair: another device on the PL80E's vendor id doesn't
+    # ...but only that pair: other devices on the PL80E's and
+    # the Quin's vendor ids don't
     check "$shell" stub_stm32 auto         ""
     check "$shell" stub_at32 auto          ""
 

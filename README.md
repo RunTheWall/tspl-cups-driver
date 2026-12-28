@@ -67,7 +67,7 @@ Confirmed and add its USB id to auto-detect.
 | **Xprinter XP-460B / 470B** | 203 | `2d84:b528` (460B) / varies | 🟢 TSPL |
 | **ORGBRO Z1Plus** | 203 | `2d84:91f8` | ✅ **Tested** |
 | **4BARCODE 4B-2081PA** (A4 profile) | 203 | `2d84:236b` | 🟡 community; native USB backend, TSPL backend unverified |
-| **SVANTTO 4B-2063C** (4BARCODE) | 203 | not reported | 🟡 community; reported working, `tspl://auto` unverified |
+| **SVANTTO 4B-2063C** (4BARCODE) | 203 | not reported | 🟡 community; reported working, USB id not reported |
 | **Phomemo PM-241 / D520** | 203 | (unverified) | 🟡 community |
 | **TATTMUSE / Quin PM-2411-BT** | 203 | `2e3c:5760` | 🟡 community; reported working, `tspl://auto` unverified |
 | **FlashLabel Y43BT** | 203 | `5958:0041` | ✅ **Tested** |
@@ -75,8 +75,9 @@ Confirmed and add its USB id to auto-detect.
 | **123inkt LW650XL PRO** ("QIN LabelPrinter") | 300 | `2e3c:5757` | ✅ **Tested** |
 
 <sub>Munbyn's vendor specs list the 941 / 941B as 203 dpi TSPL; the 300 dpi "941P 3.0" has no public
-spec confirming TSPL yet, and the AirPrint "941AP" speaks OPL (excluded below). Polono is grouped with
-the TSPL clone family by community reports, and a PL80E has since reported `CMD:TSPL2` and printed. The
+spec confirming TSPL yet, though an ITPP941BP (300 dpi, `09c6:0248`) that identifies itself as
+`ITPP941P` has been reported printing. The AirPrint "941AP" speaks OPL (excluded below). Polono is
+grouped with the TSPL clone family by community reports, and a PL80E has since reported `CMD:TSPL2` and printed. The
 oft-repeated "HPRT rebadge" claim still has no public evidence (different FCC grantees). The PL80E
 reports `0483:2025`, not the `20d1` id of the HPRT SK41. The PL420 stays 🟡 until someone reports one.</sub>
 
