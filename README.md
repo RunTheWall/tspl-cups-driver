@@ -43,8 +43,8 @@ and ARM. We can only physically test the printers we own, so support is graded
 honestly:
 
 **✅ Confirmed working** (verified on real hardware): **HZD950-PRO / HERO** (our bench unit), plus
-community-verified **HPRT SK41**, **FlashLabel Y43BT**, **Y42BT**, **Xprinter XP-420B**, **ORGBRO Z1Plus**
-and **123inkt LW650XL PRO** — thank you, reporters!
+community-verified **HPRT SK41**, **FlashLabel Y43BT**, **Y42BT**, **Xprinter XP-420B**, **ORGBRO Z1Plus**,
+**123inkt LW650XL PRO** and **Munbyn ITPP941BP** — thank you, reporters!
 
 Everything else is 🟢 **TSPL-confirmed** (vendor/community docs say it speaks TSPL and our command set
 *should* drive it) or 🟡 **community-reported** — **not yet verified by us.**
@@ -76,7 +76,7 @@ Confirmed and add its USB id to auto-detect.
 
 <sub>Munbyn's vendor specs list the 941 / 941B as 203 dpi TSPL; the 300 dpi "941P 3.0" has no public
 spec confirming TSPL yet, though an ITPP941BP (300 dpi, `09c6:0248`) that identifies itself as
-`ITPP941P` has been reported printing. The AirPrint "941AP" speaks OPL (excluded below). Polono is
+`ITPP941P` has been confirmed printing. The AirPrint "941AP" speaks OPL (excluded below). Polono is
 grouped with the TSPL clone family by community reports, and a PL80E has since reported `CMD:TSPL2` and printed. The
 oft-repeated "HPRT rebadge" claim still has no public evidence (different FCC grantees). The PL80E
 reports `0483:2025`, not the `20d1` id of the HPRT SK41. The PL420 stays 🟡 until someone reports one.</sub>
@@ -309,18 +309,22 @@ one?** That's the mid-print data loss described above: TSPL printers expect the 
 and a driver that streams it can lose pages. This driver spools since v1.3.1, so all pages print.
 If you still see missing pages *here*, that's a bug we want:
 [report it](https://github.com/RunTheWall/tspl-cups-driver/issues/new?template=bug.yml) with your model.
+</details>
 
-**Ubuntu keeps adding a second printer when you plug yours in?** Ubuntu tries to set up every USB printer
-by itself. When it has no driver for one it can pick a wrong one (seen: an ITPP941BP added as an HP
-DesignJet T920), and the queue comes back on every replug if you only delete it. To stop that for your
-printer alone, put its USB id from `lsusb` into this rule (`09c6` and `0248` here):
+<details>
+<summary><b>Ubuntu adds a second, wrong printer when you plug yours in</b></summary>
+
+Ubuntu tries to set up every USB printer by itself. When it has no driver for one it can pick a wrong
+one (seen: an ITPP941BP set up with an HP DesignJet T920 driver), and the queue comes back on every
+replug if you only delete it. To stop that for your printer alone, put its USB id from `lsusb` into
+this rule (`09c6` and `0248` here):
 
 ```bash
 sudo tee /etc/udev/rules.d/99-label-no-auto.rules <<'RULE'
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="09c6", ATTR{idProduct}=="0248", ENV{SYSTEMD_WANTS}=""
 RULE
 sudo udevadm control --reload-rules
-lpstat -v                         # find the wrong queue: the usb:// one you did not add
+lpstat -v                         # find the wrong queue: a usb:// one, usually named after the model
 sudo lpadmin -x WRONG_QUEUE_NAME  # delete it once
 ```
 
