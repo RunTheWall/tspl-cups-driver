@@ -324,7 +324,7 @@ sudo tee /etc/udev/rules.d/99-label-no-auto.rules <<'RULE'
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="09c6", ATTR{idProduct}=="0248", ENV{SYSTEMD_WANTS}=""
 RULE
 sudo udevadm control --reload-rules
-lpstat -v                         # find the wrong queue: a usb:// one, usually named after the model
+lpstat -v                         # find the wrong queue: the usb:// one you did not add, usually named after the model
 sudo lpadmin -x WRONG_QUEUE_NAME  # delete it once
 ```
 
