@@ -55,7 +55,7 @@ Confirmed and add its USB id to auto-detect.
 |---|---|---|---|
 | **HZD950-PRO / HERO** | 300 | `0fe6:811e` | ✅ **Tested** |
 | **Munbyn ITPP941 / 941B** (941P: see note) | 203 | `09c6:0426` / generic | 🟢 TSPL |
-| **Munbyn ITPP941BP** | 300 | `09c6:0248` | 🟡 community; reported working, `tspl://auto` unverified |
+| **Munbyn ITPP941BP** | 300 | `09c6:0248` | ✅ **Tested** |
 | **iDPRT SP410 / SP420** | 203 | `20d1:7008` | 🟢 TSPL |
 | **HPRT SK41** | 203 | `20d1:7008` | ✅ **Tested** |
 | **HPRT N41 / SL42** | 203 | `20d1` family (inferred) | 🟢 TSPL |
@@ -309,6 +309,24 @@ one?** That's the mid-print data loss described above: TSPL printers expect the 
 and a driver that streams it can lose pages. This driver spools since v1.3.1, so all pages print.
 If you still see missing pages *here*, that's a bug we want:
 [report it](https://github.com/RunTheWall/tspl-cups-driver/issues/new?template=bug.yml) with your model.
+
+**Ubuntu keeps adding a second printer when you plug yours in?** Ubuntu tries to set up every USB printer
+by itself. When it has no driver for one it can pick a wrong one (seen: an ITPP941BP added as an HP
+DesignJet T920), and the queue comes back on every replug if you only delete it. To stop that for your
+printer alone, put its USB id from `lsusb` into this rule (`09c6` and `0248` here):
+
+```bash
+sudo tee /etc/udev/rules.d/99-label-no-auto.rules <<'RULE'
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="09c6", ATTR{idProduct}=="0248", ENV{SYSTEMD_WANTS}=""
+RULE
+sudo udevadm control --reload-rules
+lpstat -v                         # find the wrong queue: the usb:// one you did not add
+sudo lpadmin -x WRONG_QUEUE_NAME  # delete it once
+```
+
+Keep the file name: the rule has to run after Ubuntu's `70-printers.rules` and before
+`99-systemd.rules`. Or turn off automatic setup for **all** USB printers with
+`sudo systemctl mask configure-printer@.service` (undo with `unmask`), then delete the wrong queue.
 </details>
 
 <details>

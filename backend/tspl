@@ -49,8 +49,7 @@
 #   09c6:0426  Beeprt/JADENS/Munbyn-ITPP941/Rollo OEM engine
 #              (linux-hardware.org reports it as "Beeprt LabelPrinter")
 #   09c6:0248  Munbyn ITPP941BP, 300 dpi (ieee1284_id "MFG:Munbyn ;
-#              CMD:XPP,XL;MDL:ITPP941P"), reported printing; tspl://auto not
-#              yet confirmed on it
+#              CMD:XPP,XL;MDL:ITPP941P"); confirmed through tspl://auto
 #   20d1:7008  iDPRT SP410/SP420, HPRT SK41 (confirmed; same Hanin parent;
 #              Polono unconfirmed)
 #   0fe6:811e  HZD950-PRO / HERO (reference unit) on the shared bridge id
