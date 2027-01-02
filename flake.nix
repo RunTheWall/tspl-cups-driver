@@ -11,7 +11,7 @@
       packages = forAll (pkgs: {
         default = pkgs.stdenv.mkDerivation {
           pname = "tspl-cups-driver";
-          version = "1.3.8";
+          version = "1.3.9";
           src = self;
           nativeBuildInputs = [ pkgs.cups ];   # provides cups-config
           buildInputs = [ pkgs.cups ];

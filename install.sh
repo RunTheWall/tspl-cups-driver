@@ -100,7 +100,7 @@ fi
 # 203 for any other printer and when none is attached yet. Keep DPI300_IDS in
 # step with the 300 dpi rows of the README table; tests/ids.sh checks it, and
 # tests/backend.sh runs this block as written.
-DPI300_IDS="0fe6:811e 2e3c:5757"
+DPI300_IDS="0fe6:811e 2e3c:5757 09c6:0248"
 # Without the marker the sed range runs to the end of the file, and the eval
 # would run the backend's discovery mode here: an exit 0 before any queue.
 grep -q '^# --- discovery mode' backend/tspl \

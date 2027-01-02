@@ -2,7 +2,8 @@
 # ============================================================================
 #  Hardware-free smoke test for rastertotspl: feed it a known synthetic CUPS
 #  raster (tests/mkras.c) and assert the exact TSPL that comes out.
-#  Run from anywhere:  sh tests/smoke.sh    (CI runs it on amd64 + arm64)
+#  Run from anywhere:  sh tests/smoke.sh    (CI runs it on amd64 + arm64,
+#  the release build also on armhf, as an ARM1176)
 #  SPDX-License-Identifier: MIT
 # ============================================================================
 set -eu

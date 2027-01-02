@@ -16,23 +16,27 @@
 # Known ids (keep in sync with KNOWN_IDS in backend/tspl):
 #   0fe6:811e  HZD950-PRO / HERO (tested)
 #   09c6:0426  Beeprt/JADENS/Munbyn-ITPP941 shared OEM engine
+#   09c6:0248  Munbyn ITPP941BP (300 dpi)
 #   20d1:7008  iDPRT SP410/SP420 (HPRT family)
 #   2d84:*     Zhuhai Poskey / Xprinter label printers (b806 DT-108B, b528 XP-460B,
 #              91f8 ORGBRO Z1Plus)
 #   2d37:*     Zhuhai Poskey's second vendor id (83d7 XP-420B)
 #   5958:0041  Yxwl OEM engine (FlashLabel Y43BT, Y42BT and other Y4xBT rebadges)
 #   2e3c:5757  123inkt LW650XL PRO / "QIN LabelPrinter" (Aimo/Quyin OEM engine)
+#   2e3c:5760  Quin PM-2411-BT, sold as TATTMUSE
 #   0483:2025  Polono PL80E (exact pair only: 0483 is STMicroelectronics)
 #   03eb:0120  LVYUAN M4201 (exact pair only: 03eb is Atmel)
 SUBSYSTEM!="usbmisc", GOTO="tspl_end"
 KERNEL!="lp[0-9]*", GOTO="tspl_end"
 ATTRS{idVendor}=="0fe6", ATTRS{idProduct}=="811e", GOTO="tspl_link"
 ATTRS{idVendor}=="09c6", ATTRS{idProduct}=="0426", GOTO="tspl_link"
+ATTRS{idVendor}=="09c6", ATTRS{idProduct}=="0248", GOTO="tspl_link"
 ATTRS{idVendor}=="20d1", ATTRS{idProduct}=="7008", GOTO="tspl_link"
 ATTRS{idVendor}=="2d84", GOTO="tspl_link"
 ATTRS{idVendor}=="2d37", GOTO="tspl_link"
 ATTRS{idVendor}=="5958", ATTRS{idProduct}=="0041", GOTO="tspl_link"
 ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5757", GOTO="tspl_link"
+ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5760", GOTO="tspl_link"
 ATTRS{idVendor}=="0483", ATTRS{idProduct}=="2025", GOTO="tspl_link"
 ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="0120", GOTO="tspl_link"
 GOTO="tspl_end"
