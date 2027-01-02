@@ -25,6 +25,7 @@
 #   2e3c:5757  123inkt LW650XL PRO / "QIN LabelPrinter" (Aimo/Quyin OEM engine)
 #   2e3c:5760  Quin PM-2411-BT, sold as TATTMUSE
 #   0483:2025  Polono PL80E (exact pair only: 0483 is STMicroelectronics)
+#   03eb:0120  LVYUAN M4201 (exact pair only: 03eb is Atmel)
 SUBSYSTEM!="usbmisc", GOTO="tspl_end"
 KERNEL!="lp[0-9]*", GOTO="tspl_end"
 ATTRS{idVendor}=="0fe6", ATTRS{idProduct}=="811e", GOTO="tspl_link"
@@ -37,6 +38,7 @@ ATTRS{idVendor}=="5958", ATTRS{idProduct}=="0041", GOTO="tspl_link"
 ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5757", GOTO="tspl_link"
 ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5760", GOTO="tspl_link"
 ATTRS{idVendor}=="0483", ATTRS{idProduct}=="2025", GOTO="tspl_link"
+ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="0120", GOTO="tspl_link"
 GOTO="tspl_end"
 LABEL="tspl_link"
 SYMLINK+="usb/tspl-label"

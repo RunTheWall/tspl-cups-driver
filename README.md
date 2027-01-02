@@ -63,6 +63,7 @@ Confirmed and add its USB id to auto-detect.
 | **JADENS JD-168 / JD-268BT** | 203 | `09c6:0426` | 🟢 TSPL |
 | **Polono PL420** | 203 | unknown | 🟡 community |
 | **Polono PL80E** | 203 | `0483:2025` | 🟡 community; native USB backend, TSPL backend unverified |
+| **LVYUAN** (`M4201`) | 203 | `03eb:0120` | 🟡 community; filter output printed over USB from macOS, TSPL backend unverified |
 | **Xprinter XP-420B** | 203 | `2d37:83d7` | ✅ **Tested** |
 | **Xprinter XP-460B / 470B** | 203 | `2d84:b528` (460B) / varies | 🟢 TSPL |
 | **ORGBRO Z1Plus** | 203 | `2d84:91f8` | ✅ **Tested** |

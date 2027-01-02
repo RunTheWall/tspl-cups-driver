@@ -79,7 +79,11 @@
 #              yet confirmed on it. NB: 0483 is STMicroelectronics' vendor id,
 #              used by STM32-based devices of every kind, and usb.ids does not
 #              list 2025 — keep it pinned to :2025, never 0483:*
-KNOWN_IDS="09c6:0426 09c6:0248 20d1:7008 0fe6:811e 2d84:* 2d37:* 5958:0041 2e3c:5757 2e3c:5760 0483:2025"
+#   03eb:0120  LVYUAN label printer (ieee1284_id "MFG:Label Printer;MDL:M4201;
+#              CMD:TSPL2"); tspl://auto not yet confirmed on it. NB: 03eb is
+#              Atmel's vendor id and usb.ids does not list 0120 under it —
+#              keep it pinned to :0120, never 03eb:*
+KNOWN_IDS="09c6:0426 09c6:0248 20d1:7008 0fe6:811e 2d84:* 2d37:* 5958:0041 2e3c:5757 2e3c:5760 0483:2025 03eb:0120"
 
 usb_attr() {   # $1 = usblp minor, $2 = sysfs attr
     sl=$(readlink -f "/sys/dev/char/180:$1" 2>/dev/null) || return
